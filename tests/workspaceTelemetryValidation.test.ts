@@ -59,10 +59,17 @@ describe("workspace telemetry snapshot validation", () => {
     const initial = useWorkspaceStore.getState().simulationState;
     const timestamp = Date.now();
     const valid: TelemetrySample = {
-      ...initial,
       time: timestamp,
       receivedAt: timestamp,
       sequence: 9001,
+      altitude: initial.altitude,
+      speed: initial.speed,
+      heading: initial.heading,
+      pitch: initial.pitch,
+      roll: initial.roll,
+      heave: initial.heave,
+      trim: initial.trim,
+      units: initial.units,
       origin: "simulated",
       schemaVersion: "telemetry.v1",
       provenance: {
