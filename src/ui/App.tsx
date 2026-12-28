@@ -1,73 +1,103 @@
 import { useEffect, useState } from "react";
-import LayerManager from "./panels/LayerManager";
 import {
-  Activity, Anchor, Box, Command, Compass, Layers3, Menu, Moon,
-  Plane, RadioTower, ScanEye, Settings2, Ship, SlidersHorizontal,
-  Sun, Waves, X, Maximize2, RotateCcw
+  Activity,
+  Box,
+  Eye,
+  EyeOff,
+  Focus,
+  Layers3,
+  Maximize2,
+  Moon,
+  Plane,
+  RotateCcw,
+  ScanEye,
+  Ship,
+  Sun,
+  Waves,
 } from "lucide-react";
 import Scene from "../core/Scene";
 import EngineeringWorkbench from "./EngineeringWorkbench";
 import AssemblyTree from "./AssemblyTree";
-import { useWorkspaceStore, type Platform } from "../store/workspaceStore";
+import LayerManager from "./panels/LayerManager";
+import { useWorkspaceStore, type Platform, type Domain } from "../store/workspaceStore";
 
-const assets: { id: Platform; code: string; name: string; desc: string; icon: any; domain: string }[] = [
-  { id: "aircraft", code: "FX-01", name: "Multirole Aircraft", desc: "Manned aerial platform", icon: Plane, domain: "AIR DOMAIN" },
-  { id: "uav", code: "UAV-02", name: "Aerial Drone", desc: "Unmanned aerial system", icon: ScanEye, domain: "UAS DOMAIN" },
-  { id: "vessel", code: "NV-01", name: "Surface Vessel", desc: "Multi-purpose maritime platform", icon: Ship, domain: "MARITIME DOMAIN" },
-  { id: "usv", code: "USV-03", name: "Uncrewed Surface Vessel", desc: "Autonomous surface craft", icon: Waves, domain: "USV DOMAIN" },
+const platforms: {
+  id: Platform;
+  code: string;
+  name: string;
+  desc: string;
+  icon: typeof Plane;
+  domainLabel: string;
+}[] = [
+  {
+    id: "aircraft",
+    code: "FX-01",
+    name: "Multirole Aircraft",
+    desc: "Manned aerial platform",
+    icon: Plane,
+    domainLabel: "AIR",
+  },
+  {
+    id: "uav",
+    code: "UAV-02",
+    name: "Aerial Drone",
+    desc: "Unmanned aerial system",
+    icon: ScanEye,
+    domainLabel: "UAS",
+  },
+  {
+    id: "vessel",
+    code: "NV-01",
+    name: "Surface Vessel",
+    desc: "Multi-purpose maritime platform",
+    icon: Ship,
+    domainLabel: "MARITIME",
+  },
+  {
+    id: "usv",
+    code: "USV-03",
+    name: "Uncrewed Surface Vessel",
+    desc: "Autonomous surface craft",
+    icon: Waves,
+    domainLabel: "USV",
+  },
 ];
 
-const portfolioProjects = [
-  {
-    code: "01", name: "AEROVYRA", description: "3D engineering and simulation workspace",
-    type: "3D VISUALIZATION", status: "IN DEVELOPMENT",
-    summary: "A browser-based 3D workspace for exploring conceptual air and maritime platforms through interactive geometry, scene layers and visual simulation.",
-    focus: ["Procedural 3D modeling", "Scene composition and camera controls", "Layer-based visualization", "Interactive component inspection"],
-    technologies: "React · TypeScript · Three.js · React Three Fiber",
-  },
-  {
-    code: "02", name: "VYRA ECOSYSTEM", description: "Federated multimodal intelligence research",
-    type: "AI / SYSTEMS", status: "RESEARCH",
-    summary: "An ongoing systems research initiative exploring modular multimodal intelligence, provenance-aware artifacts and coordination across specialized components.",
-    focus: ["Multimodal AI systems", "Federated architecture concepts", "Artifact and provenance models", "Intelligent routing"],
-    technologies: "Python · Machine Learning · Data Engineering · Distributed Systems",
-  },
-  {
-    code: "03", name: "AGRI-INTEL", description: "Geospatial analytics and applied GeoAI",
-    type: "GEOAI / COMPUTER VISION", status: "IN DEVELOPMENT",
-    summary: "An applied research platform combining computer vision, geospatial data and environmental context for agricultural intelligence.",
-    focus: ["Multispectral imagery", "Semantic segmentation", "Geospatial analysis", "Agricultural monitoring"],
-    technologies: "Python · PyTorch · Computer Vision · Geospatial Data",
-  },
+const domainOptions: { id: Domain; label: string }[] = [
+  { id: "aerial", label: "AERIAL" },
+  { id: "maritime", label: "MARITIME" },
+  { id: "model", label: "MODEL SPACE" },
 ];
-
-
 
 export default function App() {
-  const [drawer, setDrawer] = useState<"library" | "inspector" | null>(null);
-  const [selected, setSelected] = useState("Select a subsystem");
   const [fps, setFps] = useState(0);
-  const [activeProject, setActiveProject] = useState<(typeof portfolioProjects)[number] | null>(null);
+  const [dockTab, setDockTab] = useState<"telemetry" | "timeline" | "diagnostics">("telemetry");
+
   const platform = useWorkspaceStore((s) => s.platform);
   const domain = useWorkspaceStore((s) => s.domain);
   const setDomain = useWorkspaceStore((s) => s.setDomain);
-  const setSelectedPart = useWorkspaceStore((s) => s.setSelectedPart);
-  const selectedPart = useWorkspaceStore((s) => s.selectedPart);
   const setPlatform = useWorkspaceStore((s) => s.setPlatform);
+  const selectedPart = useWorkspaceStore((s) => s.selectedPart);
+  const setSelectedPart = useWorkspaceStore((s) => s.setSelectedPart);
+  const setSoloPart = useWorkspaceStore((s) => s.setSoloPart);
+  const togglePartVisibility = useWorkspaceStore((s) => s.togglePartVisibility);
+  const view = useWorkspaceStore((s) => s.view);
+  const setView = useWorkspaceStore((s) => s.setView);
   const camera = useWorkspaceStore((s) => s.camera);
   const setCamera = useWorkspaceStore((s) => s.setCamera);
-  const display = useWorkspaceStore((s) => s.display);
   const viewMode = useWorkspaceStore((s) => s.viewMode);
-  const setDisplay = useWorkspaceStore((s) => s.setDisplay);
-  const setView = useWorkspaceStore((s) => s.setView);
-  const simulation = useWorkspaceStore((s) => s.simulation);
+  const setViewMode = useWorkspaceStore((s) => s.setViewMode);
   const night = useWorkspaceStore((s) => s.night);
   const setNight = useWorkspaceStore((s) => s.setNight);
-  const asset = assets.find((item) => item.id === platform)!;
-  const systemId = domain === "model" ? "FIGHTER-001" : asset.code;
-  const systemName = domain === "model" ? "Fighter CAD Assembly" : asset.name;
-  const systemDomain = domain === "model" ? "MODEL SPACE" : asset.domain;
+  const simulation = useWorkspaceStore((s) => s.simulation);
+  const simulationState = useWorkspaceStore((s) => s.simulationState);
+  const setSimulationPaused = useWorkspaceStore((s) => s.setSimulationPaused);
+  const setTimeScale = useWorkspaceStore((s) => s.setTimeScale);
 
+  const asset = platforms.find((p) => p.id === platform)!;
+  const isMaritime = platform === "vessel" || platform === "usv";
+
+  // FPS monitor
   useEffect(() => {
     let start = performance.now();
     let frames = 0;
@@ -85,174 +115,390 @@ export default function App() {
     return () => cancelAnimationFrame(frameId);
   }, []);
 
-  useEffect(() => {
-    if (!activeProject) return;
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setActiveProject(null);
-    };
-    window.addEventListener("keydown", closeOnEscape);
-    return () => window.removeEventListener("keydown", closeOnEscape);
-  }, [activeProject]);
-
-  const choose = (next: Platform) => {
-    setPlatform(next);
-    setSelected("Select a subsystem");
-    setSelectedPart(null);
-    setDrawer(null);
-  };
-  const chooseDomain = (next: "aerial" | "maritime" | "model") => {
-    if (next === "aerial") choose("aircraft");
-    else if (next === "maritime") choose("vessel");
-    else { setPlatform("aircraft"); setDomain("model"); setDrawer(null); }
-  };
+  const cameraPresets = [
+    { id: "iso" as const, label: "ISO" },
+    { id: "top" as const, label: "TOP" },
+    { id: "front" as const, label: "FRONT" },
+    { id: "back" as const, label: "REAR" },
+    { id: "left" as const, label: "LEFT" },
+    { id: "right" as const, label: "RIGHT" },
+  ];
 
   return (
-    <main className="lab">
-      <header className="mast">
-        <div className="brand">
-          <div className="brandmark"><Command size={21} /></div>
-          <div><b>AEROVYRA</b><small>DEFENSE & MARITIME SIMULATION LAB</small></div>
+    <div className="app-shell">
+      {/* ========== TOP APPLICATION BAR ========== */}
+      <header className="topbar">
+        <div className="topbar-brand">
+          <div className="brand-mark">
+            <Box size={14} strokeWidth={1.75} />
+          </div>
+          <div className="brand-text">
+            <strong>AEROVYRA</strong>
+            <span>Defense & Maritime Simulation Lab</span>
+          </div>
         </div>
-        <nav className="domain-tabs" aria-label="Simulation domain">
-          <button className={domain === "aerial" ? "active" : ""} onClick={() => chooseDomain("aerial")}>AERIAL</button>
-          <button className={domain === "maritime" ? "active" : ""} onClick={() => chooseDomain("maritime")}>MARITIME</button>
-          <button className={domain === "model" ? "active" : ""} onClick={() => chooseDomain("model")}>MODEL SPACE</button>
-        </nav>
-        <div className="headstate"><i /> {simulation ? "SCENARIO RUNNING" : "LOCAL WORKSPACE READY"} <em>BUILD 0.5</em></div>
-        <div className="headtools"><button onClick={() => setNight(!night)} aria-label="Toggle lighting">{night ? <Sun size={16} /> : <Moon size={16} />}</button></div>
+
+        <div className="topbar-context">
+              <div className="context-chip">
+                <span className="dot" />
+                <span>{asset.code}</span>
+                <span aria-hidden="true" style={{ color: "var(--text-muted)" }}>·</span>
+                <span className="context-name">{asset.name}</span>
+              </div>
+
+          <div className="domain-tabs" role="tablist" aria-label="Workspace domain">
+            {domainOptions.map((opt) => (
+              <button
+                key={opt.id}
+                role="tab"
+                className={`domain-tab ${domain === opt.id ? "active" : ""}`}
+                aria-selected={domain === opt.id}
+                onClick={() => setDomain(opt.id)}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="topbar-actions">
+          <button
+            className={`icon-btn ${camera === "orthographic" ? "active" : ""}`}
+            title="Toggle orthographic"
+            onClick={() => setCamera(camera === "perspective" ? "orthographic" : "perspective")}
+          >
+            <Maximize2 size={14} />
+          </button>
+          <button
+            className={`icon-btn ${night ? "active" : ""}`}
+            title="Toggle lighting"
+            onClick={() => setNight(!night)}
+          >
+            {night ? <Moon size={14} /> : <Sun size={14} />}
+          </button>
+          <button className="icon-btn" title="Reset view" onClick={() => setView("iso")}>
+            <RotateCcw size={14} />
+          </button>
+        </div>
       </header>
 
-      <div className="layout">
-        <aside className="panel library">
-          <section className="student-portfolio">
-            <div className="portfolio-kicker"><span>STUDENT PROJECT PORTFOLIO</span><small>2026—2027</small></div>
-            <h2>Engineering<br />in progress.</h2>
-            <p className="portfolio-intro">A collection of academic and independent engineering projects focused on intelligent systems, 3D visualization and applied AI.</p>
-            <div className="portfolio-projects">
-              {portfolioProjects.map((project) => (
-                <button className="portfolio-project" key={project.code} type="button" onClick={() => setActiveProject(project)}>
-                  <span className="project-topline"><span>PROJECT {project.code}</span><i /></span>
-                  <b>{project.name}</b>
-                  <span className="project-description">{project.description}</span>
-                  <span className="project-meta"><span>{project.type}</span><small>{project.status}</small></span>
-                  <span className="project-open">EXPLORE PROJECT ↗</span>
+      {/* ========== WORKSPACE ========== */}
+      <div className="workspace">
+        {/* LEFT NAVIGATION */}
+        <aside className="left-nav">
+          <div className="nav-section" style={{ flex: "0 0 auto" }}>
+            <div className="nav-section-header">
+              <span>
+                <Layers3 size={12} /> Platform Registry
+              </span>
+            </div>
+            <div className="platform-list">
+              {platforms.map((p) => {
+                const Icon = p.icon;
+                return (
+                  <button
+                    key={p.id}
+                    className={`platform-item ${platform === p.id ? "active" : ""}`}
+                    onClick={() => setPlatform(p.id)}
+                  >
+                    <div className="platform-icon">
+                      <Icon size={15} strokeWidth={1.6} />
+                    </div>
+                    <div className="platform-meta">
+                      <strong>{p.code}</strong>
+                      <span>{p.name}</span>
+                      <em>{p.domainLabel}</em>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="nav-section" style={{ flex: 1, minHeight: 0, borderTop: "1px solid var(--border-subtle)" }}>
+            <div className="nav-section-header">
+              <span>
+                <Box size={12} /> Assembly Hierarchy
+              </span>
+            </div>
+            <div className="hierarchy-tree">
+              <AssemblyTree />
+            </div>
+          </div>
+        </aside>
+
+        {/* CENTRAL 3D VIEWPORT */}
+        <main className="viewport-area">
+          <div className="viewport-canvas">
+            <Scene onSelect={setSelectedPart} />
+          </div>
+
+          <div className="viewport-overlay">
+            {/* Viewport toolbar */}
+            <div className="viewport-toolbar">
+              <div className="tool-group">
+                <button
+                  className={`tool-btn ${viewMode === "shaded" ? "active" : ""}`}
+                  onClick={() => setViewMode("shaded")}
+                >
+                  SHADED
+                </button>
+                <button
+                  className={`tool-btn ${viewMode === "wireframe" ? "active" : ""}`}
+                  onClick={() => setViewMode("wireframe")}
+                >
+                  WIRE
+                </button>
+                <button
+                  className={`tool-btn ${viewMode === "xray" ? "active" : ""}`}
+                  onClick={() => setViewMode("xray")}
+                >
+                  X-RAY
+                </button>
+                <button
+                  className={`tool-btn ${viewMode === "blueprint" ? "active" : ""}`}
+                  onClick={() => setViewMode("blueprint")}
+                >
+                  TECH
+                </button>
+              </div>
+            </div>
+
+            <LayerManager />
+
+            {/* Status strip */}
+            <div className="viewport-status">
+              <span>
+                <strong>{fps}</strong> FPS
+              </span>
+              <span className="sep" />
+              <span>
+                VIEW <strong>{view.toUpperCase()}</strong>
+              </span>
+              <span className="sep" />
+              <span>
+                {camera === "perspective" ? "PERSPECTIVE" : "ORTHOGRAPHIC"}
+              </span>
+              <span className="sep" />
+              <span>
+                {domain === "model" ? "MODEL SPACE" : domain.toUpperCase()}
+              </span>
+            </div>
+
+            {/* Camera presets */}
+            <div className="camera-presets">
+              {cameraPresets.map((c) => (
+                <button
+                  key={c.id}
+                  className={view === c.id ? "active" : ""}
+                  onClick={() => setView(c.id)}
+                >
+                  {c.label}
                 </button>
               ))}
             </div>
-          </section>
+          </div>
+        </main>
 
-          <div className="registry-heading"><span><Layers3 size={13} /> PLATFORM REGISTRY</span><small>04 ASSETS</small></div>
-          <label>AVAILABLE SYSTEMS</label>
-          {assets.map((item) => {
-            const Icon = item.icon;
-            return (
-              <button className={"asset " + (platform === item.id ? "active" : "")} key={item.id} onClick={() => choose(item.id)}>
-                <span className="asseticon"><Icon size={17} /></span>
-                <span><b>{item.code}</b><small>{item.name}</small><em>{item.domain}</em></span>
-                <i />
+        {/* RIGHT INSPECTOR */}
+        <aside className="right-inspector">
+          <div className="inspector-header">
+            <span>Inspector</span>
+            {selectedPart && (
+              <button
+                className="icon-btn"
+                style={{ width: 24, height: 24 }}
+                title="Clear selection"
+                onClick={() => setSelectedPart(null)}
+              >
+                <EyeOff size={12} />
               </button>
-            );
-          })}
-          <AssemblyTree />
-          <div className="modules">
-            <label>LAB MODULES</label>
-            <p><Activity /> Scenario engine <b>READY</b></p>
-            <p><RadioTower /> Sensor fusion <b>DEMO</b></p>
-            <p><Compass /> Spatial navigation <b>READY</b></p>
-            <p><Anchor /> Maritime domain <b>READY</b></p>
+            )}
           </div>
-          <footer>ACADEMIC PORTFOLIO · AEROVYRA LAB</footer>
+
+          <div className="inspector-body">
+            {selectedPart ? (
+              <>
+                <div className="inspector-section">
+                  <div className="inspector-section-title">Selected Component</div>
+                  <div className="prop-row">
+                    <span className="prop-label">Name</span>
+                    <span className="prop-value mono">{selectedPart}</span>
+                  </div>
+                  <div className="prop-row">
+                    <span className="prop-label">Platform</span>
+                    <span className="prop-value mono">{asset.code}</span>
+                  </div>
+                  <div className="prop-row">
+                    <span className="prop-label">Domain</span>
+                    <span className="prop-value">{asset.domainLabel}</span>
+                  </div>
+                </div>
+
+                <div className="inspector-section">
+                  <div className="inspector-section-title">Data Origin</div>
+                  <div className="prop-row">
+                    <span className="prop-label">Provenance</span>
+                    <span className="origin-badge illustrative">Illustrative</span>
+                  </div>
+                  <div className="prop-row">
+                    <span className="prop-label">Schema</span>
+                    <span className="prop-value mono">component.v1</span>
+                  </div>
+                </div>
+
+                <div className="inspector-section">
+                  <div className="inspector-section-title">Actions</div>
+                  <div style={{ display: "flex", gap: 6, marginTop: 4 }}>
+                    <button
+                      className="sim-btn"
+                      onClick={() => setSoloPart(selectedPart)}
+                    >
+                      <Focus size={12} /> Isolate
+                    </button>
+                    <button className="sim-btn" onClick={() => togglePartVisibility(selectedPart)}>
+                      <Eye size={12} /> Hide
+                    </button>
+                  </div>
+                </div>
+              </>
+            ) : (
+              <div className="empty-inspector">
+                <Box size={28} strokeWidth={1.2} style={{ opacity: 0.35 }} />
+                <p>
+                  Select a component in the viewport or hierarchy to inspect properties, provenance and relationships.
+                </p>
+              </div>
+            )}
+          </div>
         </aside>
 
-        <section className="center">
-          <div className="command">
-            <span>WORKSPACE / <b>{systemId}</b> <i>● NOMINAL</i></span>
-            <div>
-              <button className={camera === "perspective" ? "on" : ""} onClick={() => setCamera("perspective")}>PERSPECTIVE</button>
-              <button className={camera === "orthographic" ? "on" : ""} onClick={() => setCamera("orthographic")}>ORTHO</button>
-              <button onClick={() => setDisplay(display === "solid" ? "wireframe" : "solid")}>{display === "solid" ? "WIREFRAME" : "SOLID"}</button>
-              <button className="reset-view" onClick={() => { setView("iso"); setCamera("perspective"); }} title="Reset camera view"><RotateCcw size={12} /> RESET VIEW</button>
-            </div>
+        {/* BOTTOM ENGINEERING DOCK */}
+        <div className="bottom-dock">
+          <div className="dock-tabs">
+            <button
+              className={`dock-tab ${dockTab === "telemetry" ? "active" : ""}`}
+              onClick={() => setDockTab("telemetry")}
+            >
+              TELEMETRY
+            </button>
+            <button
+              className={`dock-tab ${dockTab === "timeline" ? "active" : ""}`}
+              onClick={() => setDockTab("timeline")}
+            >
+              TIMELINE
+            </button>
+            <button
+              className={`dock-tab ${dockTab === "diagnostics" ? "active" : ""}`}
+              onClick={() => setDockTab("diagnostics")}
+            >
+              DIAGNOSTICS
+            </button>
           </div>
-          <div className="viewport">
-            <Scene onSelect={(part) => { setSelected(part); setSelectedPart(part); }} />
-            <div className="hud"><b>{systemDomain}</b><strong>{systemName}</strong><small>{domain === "model" ? "Conceptual CAD assembly · 1 unit = 1 m" : asset.desc}</small></div>
 
-            <LayerManager />
-            <EngineeringWorkbench />
+          <div className="dock-content">
+            {dockTab === "telemetry" && (
+              <>
+                <div className="telemetry-row">
+                  <div className="metric-card">
+                    <small>{isMaritime ? "Speed" : "Altitude"}</small>
+                    <strong>
+                      {isMaritime
+                        ? simulationState.speed.toFixed(0)
+                        : simulationState.altitude.toLocaleString("en-US")}
+                    </strong>
+                    <em>{isMaritime ? "kt" : "m"}</em>
+                  </div>
+                  <div className="metric-card">
+                    <small>{isMaritime ? "Heading" : "Airspeed"}</small>
+                    <strong>
+                      {isMaritime
+                        ? String(Math.round(simulationState.heading)).padStart(3, "0")
+                        : simulationState.speed.toFixed(0)}
+                    </strong>
+                    <em>{isMaritime ? "°" : "kt"}</em>
+                  </div>
+                  <div className="metric-card">
+                    <small>{isMaritime ? "Heave / Trim" : "Pitch / Roll"}</small>
+                    <strong>
+                      {isMaritime
+                        ? simulationState.heave.toFixed(2)
+                        : simulationState.pitch.toFixed(1)}
+                    </strong>
+                    <em>
+                      {isMaritime
+                        ? `TRIM ${simulationState.trim.toFixed(1)}°`
+                        : `ROLL ${simulationState.roll.toFixed(1)}°`}
+                    </em>
+                  </div>
+                </div>
 
+                <div className="dock-actions">
+                  <span className="clock">
+                    MISSION{" "}
+                    <strong>
+                      {new Date((simulationState.telemetryHistory.length || 0) * 1000)
+                        .toISOString()
+                        .slice(11, 19)}
+                    </strong>
+                  </span>
+
+                  <button
+                    className={`sim-btn ${simulation ? "running" : ""}`}
+                    onClick={() => setSimulationPaused(simulation)}
+                  >
+                    <Activity size={12} />
+                    {simulation ? "PAUSE" : "RUN"}
+                  </button>
+
+                  <select
+                    aria-label="Time scale"
+                    value={simulationState.timeScale}
+                    onChange={(e) =>
+                      setTimeScale(Number(e.target.value) as 0.5 | 1 | 2)
+                    }
+                    style={{ height: 28, padding: "0 8px", fontSize: 10 }}
+                  >
+                    <option value="0.5">0.5×</option>
+                    <option value="1">1×</option>
+                    <option value="2">2×</option>
+                  </select>
+
+                  <span className="disclaimer">
+                    Synthetic telemetry · illustrative only · not operational data
+                  </span>
+                </div>
+              </>
+            )}
+
+            {dockTab === "timeline" && (
+              <div style={{ color: "var(--text-tertiary)", fontSize: 11, padding: 8 }}>
+                Timeline scrubber and scenario playback will be available in Phase 2.
+              </div>
+            )}
+
+            {dockTab === "diagnostics" && (
+              <div style={{ color: "var(--text-tertiary)", fontSize: 11, padding: 8 }}>
+                <div className="prop-row">
+                  <span className="prop-label">Renderer</span>
+                  <span className="prop-value mono">Three.js r170</span>
+                </div>
+                <div className="prop-row">
+                  <span className="prop-label">Frame budget</span>
+                  <span className="prop-value mono">{fps > 0 ? `${(1000 / fps).toFixed(1)} ms` : "—"}</span>
+                </div>
+                <div className="prop-row">
+                  <span className="prop-label">Data origin</span>
+                  <span className="origin-badge illustrative">Illustrative</span>
+                </div>
+              </div>
+            )}
           </div>
-          <div className="status"><span>● SCENE GRAPH ACTIVE</span><span>{systemId} · {systemDomain}</span><span>METERS</span><span>{fps} FPS</span></div>
-        </section>
-
-        <aside className="panel inspector">
-          <div className="paneltitle"><span><SlidersHorizontal size={14} /> SYSTEM INSPECTOR</span><small>LIVE</small></div>
-          <div className="profile"><Box size={22} /><span><b>{systemId}</b><small>{systemName}</small></span></div>
-          <label>SELECTED COMPONENT</label><p className="selected">{selectedPart ?? selected}</p>
-          <label>PLATFORM PROFILE</label>
-          <p className="prop">DOMAIN <b>{systemDomain}</b></p>
-          <p className="prop">RENDER <b>{viewMode.toUpperCase()}</b></p>
-          <p className="prop">CAMERA <b>{camera.toUpperCase()}</b></p>
-          <p className="prop">SIMULATION <b>{simulation ? "RUNNING" : "STANDBY"}</b></p>
-          <label>COMPONENT INSPECTION · CONCEPTUAL</label>
-          <p className="prop">MATERIAL <b>PBR ALLOY / COMPOSITE</b></p>
-          <p className="prop">MASS <b>NOT SPECIFIED</b></p>
-          <p className="prop">REFERENCE ENVELOPE <b>{domain === "maritime" ? "19.1 × 4.1 m" : "12.5 × 12.5 m"}</b></p>
-          <p className="prop">PROPULSION <b>VISUAL DEMO</b></p>
-          <p className="prop">SENSOR STATE <b>ILLUSTRATIVE</b></p>
-          <label>LAB STATUS</label>
-          <p className="disclaimer">Student portfolio demonstrator. Synthetic telemetry and visual-only scenarios. Not connected to operational systems.</p>
-        </aside>
+        </div>
       </div>
 
-      <nav className="mobilenav">
-        <button onClick={() => setDrawer("library")}><Menu />Portfolio</button>
-        <button onClick={() => setDrawer(null)}><Maximize2 />Viewport</button>
-        <button onClick={() => setDrawer("inspector")}><Settings2 />Inspector</button>
-      </nav>
-      {activeProject && (
-        <div className="project-overlay" onClick={() => setActiveProject(null)}>
-          <section className="project-dialog" role="dialog" aria-modal="true" aria-labelledby="project-dialog-title" onClick={(event) => event.stopPropagation()}>
-            <div className="project-dialog-top">
-              <span>STUDENT PROJECT PORTFOLIO / PROJECT {activeProject.code}</span>
-              <button type="button" onClick={() => setActiveProject(null)} aria-label="Close project details"><X size={17} /></button>
-            </div>
-            <div className="project-dialog-heading">
-              <div><small>{activeProject.type}</small><h2 id="project-dialog-title">{activeProject.name}</h2></div>
-              <span className="project-status">{activeProject.status}</span>
-            </div>
-            <p className="project-summary">{activeProject.summary}</p>
-            <div className="project-dialog-grid">
-              <div><label>RESEARCH & ENGINEERING FOCUS</label>{activeProject.focus.map((item) => <p className="focus-item" key={item}><i />{item}</p>)}</div>
-              <div><label>TECHNOLOGY AREAS</label><p className="technology-list">{activeProject.technologies}</p><label>PORTFOLIO NOTE</label><p className="technology-list">Academic and independent work in progress. Scope and implementation evolve as the project develops.</p></div>
-            </div>
-            <div className="project-dialog-footer"><span>ACADEMIC & INDEPENDENT ENGINEERING</span><button type="button" onClick={() => setActiveProject(null)}>BACK TO WORKSPACE</button></div>
-          </section>
-        </div>
-      )}
-      {drawer && (
-        <div className="shade" onClick={() => setDrawer(null)}>
-          <div className="drawer" onClick={(event) => event.stopPropagation()}>
-            <div className="drawhead">{drawer === "library" ? "Student portfolio & platform registry" : "System inspector"}<button onClick={() => setDrawer(null)}><X /></button></div>
-            {drawer === "library" ? (
-              <>
-                <div className="drawer-section">STUDENT PROJECTS</div>
-                {portfolioProjects.map((project) => (
-                  <button className="drawproject" key={project.code} type="button" onClick={() => { setDrawer(null); setActiveProject(project); }}>
-                    <span><b>{project.name}</b><small>{project.description}</small></span><em>VIEW ↗</em>
-                  </button>
-                ))}
-                <div className="drawer-section">PLATFORM REGISTRY</div>
-                {assets.map((item) => {
-                  const Icon = item.icon;
-                  return <button className="drawasset" key={item.id} onClick={() => choose(item.id)}><Icon /><span><b>{item.code}</b><small>{item.name}</small></span></button>;
-                })}
-                <AssemblyTree />
-              </>
-            ) : <><b>{asset.code} · {asset.name}</b><p>{selectedPart ?? selected}</p></>}
-          </div>
-        </div>
-      )}
-    </main>
+      {/* Keep EngineeringWorkbench for simulation loop */}
+      <EngineeringWorkbench />
+    </div>
   );
 }
