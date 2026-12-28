@@ -228,8 +228,8 @@ function EngineeringOverlays({ maritime, platform }: { maritime: boolean; platfo
   }, [scene, platform]);
   const width = dimensions?.width ?? 0;
   const length = dimensions?.length ?? 0;
-  const primaryLabel = maritime ? `BEAM ${width.toFixed(1)} m` : ["uav", "mq9b", "quad-uav"].includes(platform) ? `SPAN ${width.toFixed(1)} m` : `WINGSPAN ${width.toFixed(1)} m`;
-  const lengthLabel = `LENGTH ${length.toFixed(1)} m`;
+  const primaryLabel = maritime ? `APPROX. BEAM ${width.toFixed(1)} m` : ["uav", "mq9b", "quad-uav"].includes(platform) ? `APPROX. SPAN ${width.toFixed(1)} m` : `APPROX. WINGSPAN ${width.toFixed(1)} m`;
+  const lengthLabel = `APPROX. LENGTH ${length.toFixed(1)} m`;
   const heightLabel = dimensions ? `HEIGHT ${dimensions.height.toFixed(1)} m` : "";
   return <group name="engineering-overlays">
     {overlays.thrustVector && !maritime && <group><Line points={[[0, -.1, 5.7], [0, -.1, 10.2]]} color="#22d3ee" lineWidth={2} /><Html position={[0, .2, 10.5]} center distanceFactor={18}><span className="scene-callout">THRUST VECTOR · ILLUSTRATIVE</span></Html></group>}
