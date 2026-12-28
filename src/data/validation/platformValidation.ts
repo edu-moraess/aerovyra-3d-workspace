@@ -76,6 +76,7 @@ export function validateScientificFieldDataset(value: unknown): value is Scienti
     isNonEmptyString(value.sourceFile) &&
     typeof value.checksumSha256 === "string" &&
     /^[a-f0-9]{64}$/i.test(value.checksumSha256) &&
+    (value.meshGeometrySha256 === undefined || (typeof value.meshGeometrySha256 === "string" && /^[a-f0-9]{64}$/i.test(value.meshGeometrySha256))) &&
     isSupportedSchemaVersion("scientificField", String(value.schemaVersion)) &&
     isRecord(value.provenance) &&
     value.provenance.schemaVersion === value.schemaVersion &&
