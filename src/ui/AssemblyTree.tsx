@@ -42,7 +42,7 @@ export default function AssemblyTree() {
       const isSolo = soloPart === component.meshNode;
       const nextAncestry = new Set(ancestry);
       nextAncestry.add(component.id);
-      const canExpand = !nextAncestry.has(component.id) &&
+      const canExpand = !ancestry.has(component.id) &&
         (childrenByParent.get(component.id)?.length ?? 0) > 0;
 
       return (
