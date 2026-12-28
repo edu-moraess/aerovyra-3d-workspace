@@ -4,8 +4,12 @@ export function createScientificFieldColorAttribute(values: readonly number[], d
   if (values.length === 0 || !values.every(Number.isFinite)) {
     throw new Error("Scientific field values must be a non-empty finite numeric array.");
   }
-  const dataMin = Math.min(...values);
-  const dataMax = Math.max(...values);
+  let dataMin = Infinity;
+  let dataMax = -Infinity;
+  for (const value of values) {
+    dataMin = Math.min(dataMin, value);
+    dataMax = Math.max(dataMax, value);
+  }
   const min = displayRange && Number.isFinite(displayRange.min) && displayRange.min < displayRange.max ? displayRange.min : dataMin;
   const max = displayRange && Number.isFinite(displayRange.max) && displayRange.max > min ? displayRange.max : dataMax;
   const span = max - min;
