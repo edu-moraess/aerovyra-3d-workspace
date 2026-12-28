@@ -145,14 +145,32 @@ function PostProcessing() {
 
 function World({ onSelect }: { onSelect: (name: string) => void }) {
   const platform = useWorkspaceStore((s) => s.platform);
+  const domain = useWorkspaceStore((s) => s.domain);
   const viewMode = useWorkspaceStore((s) => s.viewMode);
   const simulation = useWorkspaceStore((s) => s.simulation);
   const night = useWorkspaceStore((s) => s.night);
   const overlays = useWorkspaceStore((s) => s.overlays);
   const layers = useLayerStore((s) => s.enabled);
-  const maritime = platform === "vessel" || platform === "usv";
+  const maritime = domain === "maritime";
   const definition = getPlatformById(catalog[platform]);
   const { scene } = useThree();
+  useEffect(() => {
+    const assembly = scene.getObjectByName("platform-assembly");
+    assembly?.traverse((object) => {
+      const mesh = object as THREE.Mesh;
+      if (!mesh.isMesh || !mesh.material) return;
+      const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+      materials.forEach((material) => {
+        const mat = material as THREE.Material & { color?: THREE.Color; wireframe?: boolean; metalness?: number; roughness?: number };
+        if (!mat.userData.aeroBase) mat.userData.aeroBase = { color: mat.color?.getHex(), wireframe: mat.wireframe, transparent: mat.transparent, opacity: mat.opacity, depthWrite: mat.depthWrite, metalness: mat.metalness, roughness: mat.roughness };
+        const base = mat.userData.aeroBase;
+        if (viewMode === "xray") { if (mat.color) mat.color.set("#63d7e8"); mat.transparent = true; mat.opacity = .27; mat.depthWrite = false; if (mat.metalness !== undefined) mat.metalness = .18; }
+        else if (viewMode === "blueprint") { if (mat.color) mat.color.set("#22d3ee"); mat.wireframe = true; mat.transparent = false; mat.opacity = 1; mat.depthWrite = true; }
+        else { if (mat.color && base.color !== undefined) mat.color.setHex(base.color); mat.wireframe = base.wireframe; mat.transparent = base.transparent; mat.opacity = base.opacity; mat.depthWrite = base.depthWrite; if (mat.metalness !== undefined && base.metalness !== undefined) mat.metalness = base.metalness; if (mat.roughness !== undefined && base.roughness !== undefined) mat.roughness = base.roughness; }
+        mat.needsUpdate = true;
+      });
+    });
+  }, [scene, viewMode, platform]);
   useEffect(() => { scene.fog = new THREE.Fog(night ? "#08131d" : maritime ? "#173440" : "#101e2a", maritime ? 30 : 42, maritime ? 150 : 190); return () => { scene.fog = null; }; }, [scene, night, maritime]);
   return <>
     <color attach="background" args={[night ? "#06101a" : maritime ? "#102b39" : "#0b1420"]} />
@@ -161,7 +179,7 @@ function World({ onSelect }: { onSelect: (name: string) => void }) {
       ? <Ocean night={night} />
       : <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -1.65, 0]} receiveShadow><planeGeometry args={[180, 180]} /><meshStandardMaterial color="#0a1620" metalness={.22} roughness={.82} /></mesh>)}
     {layers["domain-context"] && overlays.grid && <Grid position={[0, maritime ? -1.39 : -1.62, 0]} args={[36, 36]} cellSize={maritime ? 2 : 1} cellThickness={.3} cellColor="#244657" sectionSize={5} sectionThickness={.7} sectionColor="#36758a" fadeDistance={34} fadeStrength={1.8} infiniteGrid={false} />}
-    {layers.geometry && <PlatformModel platform={platform} onSelect={onSelect} wireframe={viewMode === "wireframe" || viewMode === "blueprint"} simulation={simulation && layers["dynamic-state"]} />}
+    {layers.geometry && <group name="platform-assembly"><PlatformModel platform={platform} onSelect={onSelect} wireframe={viewMode === "wireframe" || viewMode === "blueprint"} simulation={simulation && layers["dynamic-state"]} /></group>}
     {layers.sensors && definition?.sensors.map((sensor) => <group key={sensor.id} position={sensor.position}>
       <mesh name={sensor.id} onClick={(event) => { event.stopPropagation(); onSelect(sensor.id); }}><sphereGeometry args={[.13, 16, 12]} /><meshPhysicalMaterial color="#22d3ee" emissive="#0b8297" emissiveIntensity={1.3} metalness={.4} roughness={.2} /></mesh>
       <mesh rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[.24, .014, 6, 28]} /><meshBasicMaterial color="#22d3ee" transparent opacity={.75} /></mesh>
