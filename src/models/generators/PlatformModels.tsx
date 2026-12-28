@@ -3,8 +3,9 @@ import { useFrame } from "@react-three/fiber";
 import { RoundedBox } from "@react-three/drei";
 import * as THREE from "three";
 import { useWorkspaceStore } from "../../store/workspaceStore";
+import { ReferencePlatformModel, type ReferencePlatformId } from "./ReferencePlatforms";
 
-type Platform = "aircraft" | "vessel" | "uav" | "usv";
+type Platform = "aircraft" | "vessel" | "uav" | "usv" | ReferencePlatformId;
 type ModelProps = {
   onSelect: (name: string) => void;
   wireframe?: boolean;
@@ -369,6 +370,9 @@ function Vessel({ onSelect, wireframe, simulation, usv }: Omit<ModelProps, "plat
 }
 
 export function PlatformModel(props: ModelProps) {
+  if (["gripen-e", "f35a", "mq9b", "quad-uav", "frigate", "patrol-vessel"].includes(props.platform)) {
+    return <ReferencePlatformModel {...props} id={props.platform as ReferencePlatformId} />;
+  }
   if (props.platform === "uav") return <AerialDrone {...props} />;
   if (props.platform === "vessel" || props.platform === "usv") {
     return <Vessel {...props} usv={props.platform === "usv"} />;
