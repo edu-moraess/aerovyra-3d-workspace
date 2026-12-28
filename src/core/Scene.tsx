@@ -200,6 +200,16 @@ function World({ onSelect }: { onSelect: (name: string) => void }) {
   }, [scene, platform, exploded]);
   useEffect(() => {
     const assembly = scene.getObjectByName("platform-assembly");
+    const plane = new THREE.Plane(new THREE.Vector3(1, 0, 0), 0);
+    assembly?.traverse((object) => {
+      const mesh = object as THREE.Mesh;
+      if (!mesh.isMesh || !mesh.material) return;
+      const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+      materials.forEach((material) => { material.clippingPlanes = overlays.crossSection ? [plane] : null; material.clipShadows = overlays.crossSection; material.needsUpdate = true; });
+    });
+  }, [scene, platform, overlays.crossSection]);
+  useEffect(() => {
+    const assembly = scene.getObjectByName("platform-assembly");
     assembly?.traverse((object) => {
       const mesh = object as THREE.Mesh;
       if (!mesh.isMesh || !mesh.material) return;
@@ -238,7 +248,7 @@ export default function Scene({ onSelect }: { onSelect: (name: string) => void }
   return <Canvas orthographic={cameraMode === "orthographic"} dpr={[1, 1.5]} shadows={{ type: THREE.PCFSoftShadowMap }}
     gl={{ antialias: true, alpha: false, powerPreference: "high-performance" }}
     camera={{ position: [18, 13, -18], fov: 40, near: .1, far: 500, zoom: cameraMode === "orthographic" ? 12 : 1 }}
-    onCreated={({ gl }) => { gl.outputColorSpace = THREE.SRGBColorSpace; gl.toneMapping = THREE.ACESFilmicToneMapping; gl.toneMappingExposure = 1.1; gl.shadowMap.enabled = true; gl.shadowMap.type = THREE.PCFSoftShadowMap; }}>
+    onCreated={({ gl }) => { gl.outputColorSpace = THREE.SRGBColorSpace; gl.toneMapping = THREE.ACESFilmicToneMapping; gl.toneMappingExposure = 1.1; gl.shadowMap.enabled = true; gl.shadowMap.type = THREE.PCFSoftShadowMap; gl.localClippingEnabled = true; }}>
     <World onSelect={onSelect} /><PostProcessing />
   </Canvas>;
 }
