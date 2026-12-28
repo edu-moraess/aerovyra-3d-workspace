@@ -225,9 +225,9 @@ function World({ onSelect }: { onSelect: (name: string) => void }) {
       const direction = base.clone();
       if (direction.lengthSq() < 0.01) direction.set(0, 1, 0);
       direction.normalize();
-      mesh.position.copy(base).addScaledVector(direction, exploded * 0.012);
+      mesh.position.copy(base).addScaledVector(direction, (overlays.exploded ? exploded : 0) * 0.012);
     });
-  }, [scene, platform, exploded]);
+  }, [scene, platform, exploded, overlays.exploded]);
   useEffect(() => {
     const assembly = scene.getObjectByName("platform-assembly");
     const plane = new THREE.Plane(new THREE.Vector3(1, 0, 0), 0);
