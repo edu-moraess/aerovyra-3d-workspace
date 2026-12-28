@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { parseScientificFieldFile, sha256Hex } from "../src/data/scientificField/scientificFieldImport";
 import { createScientificFieldColorAttribute, getScalarRange, scalarValues } from "../src/visualization/scientific/scientificFieldColors";
+import { scientificMeshGeometrySha256 } from "../src/visualization/scientific/scientificMeshFingerprint";
 import type { ScientificFieldDataset } from "../src/domain/platforms/contracts";
 
 const fixture = {
@@ -88,5 +89,27 @@ describe("scientific field color mapping", () => {
     const colors = createScientificFieldColorAttribute([0, 5, 10], { min: 2, max: 8 });
     expect(colors.count).toBe(3);
     expect(getScalarRange([3, -2, 7])).toEqual({ min: -2, max: 7 });
+  });
+});
+
+describe("scientific mesh geometry fingerprint", () => {
+  it("is deterministic for the same ordered geometry", async () => {
+    const first = await scientificMeshGeometrySha256([0, 0, 0, 1, 0, 0, 0, 1, 0], [0, 1, 2]);
+    const second = await scientificMeshGeometrySha256([0, 0, 0, 1, 0, 0, 0, 1, 0], [0, 1, 2]);
+    expect(first).toBe(second);
+    expect(first).toMatch(/^[a-f0-9]{64}$/);
+  });
+
+  it("detects reordered vertices and changed topology", async () => {
+    const baseline = await scientificMeshGeometrySha256([0, 0, 0, 1, 0, 0, 0, 1, 0], [0, 1, 2]);
+    const reordered = await scientificMeshGeometrySha256([1, 0, 0, 0, 0, 0, 0, 1, 0], [1, 0, 2]);
+    const changedTopology = await scientificMeshGeometrySha256([0, 0, 0, 1, 0, 0, 0, 1, 0], [0, 2, 1]);
+    expect(reordered).not.toBe(baseline);
+    expect(changedTopology).not.toBe(baseline);
+  });
+
+  it("rejects malformed positions and out-of-range indices", async () => {
+    await expect(scientificMeshGeometrySha256([0, 0], null)).rejects.toThrow(/finite XYZ/);
+    await expect(scientificMeshGeometrySha256([0, 0, 0], [0, 1])).rejects.toThrow(/valid indices/);
   });
 });
