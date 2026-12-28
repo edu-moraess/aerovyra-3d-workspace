@@ -97,20 +97,32 @@ function StudioIBL() {
 }
 
 function CameraRig() {
-  const { camera } = useThree();
+  const { camera, scene } = useThree();
   const controls = useRef<any>(null);
   const view = useWorkspaceStore((s) => s.view);
   const platform = useWorkspaceStore((s) => s.platform);
+  const selectedPart = useWorkspaceStore((s) => s.selectedPart);
   const destination = useRef(new THREE.Vector3());
   const distance = distances[platform];
   useEffect(() => {
-    const positions: Record<View, [number, number, number]> = {
+    if (view === "focus" && selectedPart) {
+      const selectedObject = scene.getObjectByName(selectedPart);
+      if (selectedObject) {
+        const focus = new THREE.Vector3();
+        selectedObject.getWorldPosition(focus);
+        targetLook.current.copy(focus);
+        destination.current.copy(focus).add(new THREE.Vector3(distance * .72, distance * .48, -distance * .72));
+        return;
+      }
+    }
+    targetLook.current.set(0, 0, 0);
+    const positions: Record<Exclude<View, "focus">, [number, number, number]> = {
       iso: [distance, distance * .72, -distance], top: [0, distance * 2.1, .001],
       bottom: [0, -distance * 2.1, .001], front: [0, 3, -distance * 1.7],
       back: [0, 3, distance * 1.7], left: [-distance * 1.7, 3, 0], right: [distance * 1.7, 3, 0],
     };
-    destination.current.set(...positions[view]);
-  }, [view, distance]);
+    destination.current.set(...(view === "focus" ? positions.iso : positions[view]));
+  }, [view, distance, selectedPart, scene]);
   useFrame(() => {
     camera.position.lerp(destination.current, .075);
     if (controls.current) controls.current.update();
