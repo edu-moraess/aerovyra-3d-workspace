@@ -4,7 +4,7 @@ import { useWorkspaceStore, type OverlayId, type View, type ViewMode } from "../
 
 const cameras: { id: View; label: string }[] = [
   { id: "iso", label: "ISO" }, { id: "top", label: "TOP" }, { id: "bottom", label: "BASE" },
-  { id: "front", label: "FRONT" }, { id: "back", label: "REAR" }, { id: "left", label: "LEFT" }, { id: "right", label: "RIGHT" },
+  { id: "front", label: "FRONT" }, { id: "back", label: "REAR" }, { id: "left", label: "LEFT" }, { id: "right", label: "RIGHT" }, { id: "focus", label: "FOCUS" },
 ];
 const modes: { id: ViewMode; label: string }[] = [
   { id: "shaded", label: "SHADED" }, { id: "wireframe", label: "WIREFRAME" },
