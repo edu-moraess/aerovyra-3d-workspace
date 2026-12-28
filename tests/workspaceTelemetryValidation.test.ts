@@ -47,6 +47,14 @@ describe("workspace telemetry snapshot validation", () => {
     expect(validateWorkspaceTelemetrySnapshot({ ...snapshot, schemaVersion: "telemetry.v99" })).toBe(false);
   });
 
+  it("rejects malformed units records without throwing", () => {
+    const snapshot = useWorkspaceStore.getState().simulationState;
+    expect(validateWorkspaceTelemetrySnapshot({ ...snapshot, units: null })).toBe(false);
+    expect(validateWorkspaceTelemetrySnapshot({ ...snapshot, units: [] })).toBe(false);
+    expect(validateWorkspaceTelemetrySnapshot({ ...snapshot, units: { ...snapshot.units, speed: 42 } })).toBe(false);
+    expect(validateWorkspaceTelemetrySnapshot({ ...snapshot, units: { ...snapshot.units, extra: "x" } })).toBe(false);
+  });
+
   it("rejects non-finite measurements and non-integer sequence numbers", () => {
     const snapshot = useWorkspaceStore.getState().simulationState;
     expect(validateWorkspaceTelemetrySnapshot({ ...snapshot, speed: Number.NaN })).toBe(false);
