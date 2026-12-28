@@ -16,7 +16,7 @@ export default function EngineeringWorkbench() {
   useEffect(() => {
     if (!simulation || simulationState.paused) return;
 
-    const isMaritime = platform === "vessel" || platform === "usv";
+    const isMaritime = ["vessel", "usv", "frigate", "patrol-vessel"].includes(platform);
     let frame = 0;
     const id = window.setInterval(() => {
       frame += 1;
