@@ -17,8 +17,10 @@
 
 - Catalog geometry remains conceptual or reference-inspired as declared by each platform; this overlay does not upgrade model fidelity.
 - The UAV-02 catalog includes exactly one illustrative FOV fixture (48° × 32°, 40 m) so the frustum can be exercised in the 3D workspace. Its provenance label explicitly marks it illustrative; it is not an OEM sensor specification, calibrated range, or measured coverage. Other sensor entries remain marker-only.
-- A versioned `scientific-field.v1` import contract and validator now cover mesh association, vertex/cell cardinality, scalar/vector3 component counts, units, coordinate frame, solver metadata, source file, SHA-256 checksum and provenance.
-- The Physics & Engineering layer remains planned. There is not yet a file parser, FEA/CFD importer UI, or scalar-field renderer; a valid metadata contract is not a claim that engineering results have been imported or rendered.
+- The `scientific-field.v1` importer accepts an AEROVYRA JSON envelope (32 MiB limit), validates schema, mesh association, vertex/cell cardinality, scalar/vector3 component counts, units, coordinate frame, solver metadata, source filename, SHA-256 of the canonical values payload and provenance.
+- The FIELDS dock imports a field into the current browser session. The Physics & Engineering visualization layer is now a foundation capability, opt-in through Visualization Layers.
+- Vertex-associated scalar fields are rendered on an exact mesh-node name match only when the model's position-attribute count equals the declared entity count. Vector3 fields are visualized by magnitude. The overlay has a provenance callout and uses a blue-to-red relative color ramp.
+- Cell-associated datasets are validated and retained for inspection, but are not rendered. There is no VTK/VTU/CGNS/Ensight parser, no solver integration, and no automatic mesh remapping. A successful checksum establishes payload integrity only, not engineering validity.
 - No real sensor feed, navigation feed, or operational telemetry adapter is introduced here.
 
 ## Next engineering gates
@@ -33,5 +35,6 @@
 - Explainability remains opt-in through Visualization Layers.
 - Displayed platform metadata comes from the platform registry; radar contacts are explicitly synthetic, and unavailable platform metadata is not synthesized.
 - The sensor layer does not claim coverage when FOV metadata is absent; validated definitions alone are required to generate a frustum.
-- Scientific field values are rejected unless schema, units, mesh association, value cardinality, source metadata and provenance validate.
+- Scientific field values are rejected unless schema, units, mesh association, value cardinality, source metadata and provenance validate; imported payload checksum is verified before it enters session state.
+- Vertex fields render only on exact mesh-node and vertex-count matches. Cell-associated fields remain metadata-only.
 - The existing catalog identities, including FRIGATE-01, are unchanged.
