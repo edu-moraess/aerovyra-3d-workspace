@@ -11,11 +11,10 @@ import { VignetteShader } from "three/examples/jsm/shaders/VignetteShader.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import * as THREE from "three";
 import { PlatformModel } from "../models/generators/PlatformModels";
-import { getPlatformById } from "../domain/platforms/registry";
+import { getWorkspacePlatformDefinition } from "../domain/platforms/workspaceAdapter";
 import { useLayerStore } from "../store/layerStore";
 import { useWorkspaceStore, type Platform, type View } from "../store/workspaceStore";
 
-const catalog: Record<Platform, string> = { aircraft: "FX-01", uav: "UAV-02", vessel: "NV-01", usv: "USV-03", "gripen-e": "GRIPEN-E", f35a: "F-35A", mq9b: "MQ-9B", "quad-uav": "QUAD-UAV", frigate: "FRIGATE-01", "patrol-vessel": "OPV-01" };
 const distances: Record<Platform, number> = { aircraft: 18, uav: 9, vessel: 34, usv: 24, "gripen-e": 18, f35a: 18, mq9b: 22, "quad-uav": 9, frigate: 34, "patrol-vessel": 28 };
 
 function Sky({ maritime, night }: { maritime: boolean; night: boolean }) {
@@ -283,7 +282,7 @@ function World({ onSelect }: { onSelect: (name: string) => void }) {
   const soloPart = useWorkspaceStore((s) => s.soloPart);
   const layers = useLayerStore((s) => s.enabled);
   const maritime = domain === "maritime";
-  const definition = getPlatformById(catalog[platform]);
+  const definition = getWorkspacePlatformDefinition(platform);
   const { scene } = useThree();
   useEffect(() => {
     const assembly = scene.getObjectByName("platform-assembly");
