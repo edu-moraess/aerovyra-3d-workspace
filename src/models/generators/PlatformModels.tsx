@@ -1,6 +1,8 @@
-import { useMemo, useRef } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
+import { RoundedBox } from "@react-three/drei";
 import * as THREE from "three";
+import { useWorkspaceStore } from "../../store/workspaceStore";
 
 type Platform = "aircraft" | "vessel" | "uav" | "usv";
 type ModelProps = {
@@ -20,15 +22,6 @@ const palette = {
   hull: "#344e5d",
   dark: "#1c303a",
 };
-
-function material(color: string, wireframe = false, metalness = 0.58) {
-  return new THREE.MeshStandardMaterial({
-    color,
-    metalness,
-    roughness: 0.38,
-    wireframe,
-  });
-}
 
 function useLoftGeometry({
   sections,
@@ -66,50 +59,28 @@ function useLoftGeometry({
 }
 
 function Part({
-  name,
-  position,
-  scale,
-  color = palette.airframe,
-  wireframe = false,
-  onSelect,
-  geometry,
-  rotation,
+  name, position, scale, color = palette.airframe, wireframe = false, onSelect, geometry, rotation,
 }: {
-  name: string;
-  position: [number, number, number];
-  scale?: [number, number, number];
-  color?: string;
-  wireframe?: boolean;
-  onSelect: (name: string) => void;
-  geometry?: THREE.BufferGeometry;
-  rotation?: [number, number, number];
+  name: string; position: [number, number, number]; scale?: [number, number, number]; color?: string;
+  wireframe?: boolean; onSelect: (name: string) => void; geometry?: THREE.BufferGeometry; rotation?: [number, number, number];
 }) {
+  const [hovered, setHovered] = useState(false);
+  const selected = useWorkspaceStore((state) => state.selectedPart === name);
   return (
-    <mesh
-      name={name}
-      position={position}
-      scale={scale}
-      rotation={rotation}
-      geometry={geometry}
-      castShadow
-      receiveShadow
-      onClick={(event) => {
-        event.stopPropagation();
-        onSelect(name);
-      }}
-    >
-      {!geometry && <boxGeometry args={[1, 1, 1]} />}
-      <meshStandardMaterial
-        color={color}
-        metalness={0.55}
-        roughness={0.38}
-        wireframe={wireframe}
-      />
+    <mesh name={name} position={position} scale={scale} rotation={rotation} geometry={geometry}
+      castShadow receiveShadow
+      onPointerOver={(event) => { event.stopPropagation(); setHovered(true); }}
+      onPointerOut={() => setHovered(false)}
+      onClick={(event) => { event.stopPropagation(); onSelect(name); }}>
+      {!geometry && <RoundedBox args={[1, 1, 1]} radius={0.075} smoothness={3} />}
+      <meshPhysicalMaterial color={hovered || selected ? "#b2eaf0" : color} metalness={0.72} roughness={0.32}
+        clearcoat={0.18} emissive={hovered || selected ? "#126b7c" : "#000000"} emissiveIntensity={selected ? 0.9 : hovered ? 0.65 : 0}
+        wireframe={wireframe} />
     </mesh>
   );
 }
-
 function Aircraft({ onSelect, wireframe, simulation }: Omit<ModelProps, "platform">) {
+  const selectedPart = useWorkspaceStore((s) => s.selectedPart);
   const root = useRef<THREE.Group>(null);
   const body = useMemo(
     () => [
@@ -175,7 +146,7 @@ function Aircraft({ onSelect, wireframe, simulation }: Omit<ModelProps, "platfor
         onClick={(event) => { event.stopPropagation(); onSelect("fuselage"); }}
         castShadow
       >
-        <meshStandardMaterial color={palette.airframe} metalness={0.62} roughness={0.34} wireframe={wireframe} />
+        <meshPhysicalMaterial clearcoat={0.22} clearcoatRoughness={0.3} color={selectedPart === "fuselage" ? "#b2eaf0" : palette.airframe} metalness={0.72} roughness={0.32} emissive={selectedPart === "fuselage" ? "#126b7c" : "#000000"} emissiveIntensity={selectedPart === "fuselage" ? 0.85 : 0} wireframe={wireframe} />
       </mesh>
       {[-1, 1].map((side) => (
         <group key={side} scale={[side, 1, 1]}>
@@ -185,14 +156,15 @@ function Aircraft({ onSelect, wireframe, simulation }: Omit<ModelProps, "platfor
             onClick={(event) => { event.stopPropagation(); onSelect(side < 0 ? "port wing" : "starboard wing"); }}
             castShadow
           >
-            <meshStandardMaterial color={palette.airframeDark} metalness={0.62} roughness={0.4} wireframe={wireframe} />
+            <meshPhysicalMaterial clearcoat={0.22} clearcoatRoughness={0.3} color={selectedPart === (side < 0 ? "port wing" : "starboard wing") ? "#b2eaf0" : palette.airframeDark} metalness={0.72} roughness={0.32} emissive={selectedPart === (side < 0 ? "port wing" : "starboard wing") ? "#126b7c" : "#000000"} emissiveIntensity={selectedPart === (side < 0 ? "port wing" : "starboard wing") ? 0.85 : 0} wireframe={wireframe} />
           </mesh>
           <mesh position={[4.25, 0.02, 0.54]} rotation={[0, 0, -0.08]} castShadow>
-            <boxGeometry args={[1.25, 0.08, 0.2]} />
-            <meshStandardMaterial color={palette.edge} metalness={0.65} roughness={0.32} wireframe={wireframe} />
+            <RoundedBox args={[1.25, 0.08, 0.2]} radius={0.012} smoothness={3} />
+            <meshPhysicalMaterial clearcoat={0.18} clearcoatRoughness={0.42} color={palette.edge} metalness={0.65} roughness={0.32} wireframe={wireframe} />
           </mesh>
         </group>
       ))}
+      <Part name="pilot seat" position={[0, 0.18, -2.28]} scale={[0.28, 0.48, 0.34]} color="#263a46" onSelect={onSelect} wireframe={wireframe} />
       <mesh position={[0, 0.37, -2.35]} scale={[0.34, 0.19, 1.45]} castShadow>
         <sphereGeometry args={[1, 24, 16]} />
         <meshPhysicalMaterial color={palette.glass} metalness={0.48} roughness={0.14} clearcoat={1} clearcoatRoughness={0.1} />
@@ -200,30 +172,38 @@ function Aircraft({ onSelect, wireframe, simulation }: Omit<ModelProps, "platfor
       {[-1, 1].map((side) => (
         <group key={side} scale={[side, 1, 1]}>
           <mesh position={[0.42, 0.42, 4.05]} rotation={[0.04, 0, -0.12]} castShadow>
-            <boxGeometry args={[0.13, 1.45, 1.48]} />
-            <meshStandardMaterial color={palette.airframeDark} metalness={0.58} roughness={0.42} wireframe={wireframe} />
+            <RoundedBox args={[0.13, 1.45, 1.48]} radius={0.012} smoothness={3} />
+            <meshPhysicalMaterial clearcoat={0.18} clearcoatRoughness={0.42} color={palette.airframeDark} metalness={0.58} roughness={0.42} wireframe={wireframe} />
           </mesh>
           <mesh position={[0.56, -0.08, 3.1]} rotation={[0, 0, 0.08]} castShadow>
             <cylinderGeometry args={[0.27, 0.32, 0.9, 20]} />
-            <meshStandardMaterial color={palette.dark} metalness={0.72} roughness={0.3} wireframe={wireframe} />
+            <meshPhysicalMaterial clearcoat={0.18} clearcoatRoughness={0.42} color={palette.dark} metalness={0.72} roughness={0.3} wireframe={wireframe} />
           </mesh>
           <mesh position={[0.55, -0.08, 3.57]} rotation={[Math.PI / 2, 0, 0]}>
             <torusGeometry args={[0.23, 0.055, 8, 24]} />
-            <meshStandardMaterial color={palette.edge} metalness={0.78} roughness={0.28} />
+            <meshPhysicalMaterial clearcoat={0.18} clearcoatRoughness={0.42} color={palette.edge} metalness={0.78} roughness={0.28} />
           </mesh>
           <Part name={side < 0 ? "port intake" : "starboard intake"} position={[side * 0.48, -0.19, 0.15]} scale={[0.38, 0.42, 1.25]} color={palette.dark} onSelect={onSelect} wireframe={wireframe} />
+          <Part name={side < 0 ? "port pylon" : "starboard pylon"} position={[side * 3.55, -0.16, 1.02]} scale={[0.18, 0.18, 1.2]} color="#354b57" onSelect={onSelect} wireframe={wireframe} />
+          <mesh name={side < 0 ? "port external store" : "starboard external store"} position={[side * 3.55, -0.35, 1.2]} rotation={[Math.PI / 2, 0, 0]} castShadow onClick={(event) => { event.stopPropagation(); onSelect(side < 0 ? "port external store" : "starboard external store"); }}>
+            <capsuleGeometry args={[0.12, 1.15, 5, 16]} />
+            <meshPhysicalMaterial color="#7e9099" metalness={0.7} roughness={0.3} clearcoat={0.2} />
+          </mesh>
         </group>
       ))}
       <mesh geometry={tailGeometry} position={[0, 0.04, 4.55]} castShadow>
-        <meshStandardMaterial color={palette.airframeDark} metalness={0.58} roughness={0.4} wireframe={wireframe} />
+        <meshPhysicalMaterial clearcoat={0.18} clearcoatRoughness={0.42} color={palette.airframeDark} metalness={0.58} roughness={0.4} wireframe={wireframe} />
       </mesh>
-      <mesh position={[0, -0.02, 5.55]}>
-        <cylinderGeometry args={[0.2, 0.32, 0.5, 24]} />
-        <meshStandardMaterial color="#26343b" metalness={0.8} roughness={0.25} wireframe={wireframe} />
-      </mesh>
+      {[-1, 1].map((side) => (
+        <group key={side} position={[side * 0.52, -0.06, 5.42]} rotation={[Math.PI / 2, 0, 0]}>
+          <mesh><cylinderGeometry args={[0.28, 0.34, 0.62, 32, 1, true]} /><meshPhysicalMaterial color="#26343b" metalness={0.84} roughness={0.28} clearcoat={0.25} wireframe={wireframe} side={THREE.DoubleSide} /></mesh>
+          <mesh position={[0, 0.32, 0]}><torusGeometry args={[0.29, 0.055, 10, 32]} /><meshPhysicalMaterial clearcoat={0.18} clearcoatRoughness={0.42} color="#9aabb3" metalness={0.82} roughness={0.25} /></mesh>
+          <mesh position={[0, -0.18, 0]}><circleGeometry args={[0.2, 32]} /><meshBasicMaterial color="#f59e0b" transparent opacity={simulation ? 0.72 : 0.24} /></mesh>
+        </group>
+      ))}
       <mesh position={[0, 0.08, -6.58]}>
         <sphereGeometry args={[0.075, 12, 10]} />
-        <meshStandardMaterial color={palette.accent} emissive={palette.accent} emissiveIntensity={1.2} />
+        <meshPhysicalMaterial clearcoat={0.18} clearcoatRoughness={0.42} color={palette.accent} emissive={palette.accent} emissiveIntensity={1.2} />
       </mesh>
     </group>
   );
@@ -240,7 +220,7 @@ function AerialDrone({ onSelect, wireframe, simulation }: Omit<ModelProps, "plat
     <group ref={root} name="UAV-02 quadrotor demonstrator">
       <mesh name="UAV central fuselage" castShadow onClick={(event) => { event.stopPropagation(); onSelect("UAV central fuselage"); }}>
         <capsuleGeometry args={[0.38, 1.35, 8, 24]} />
-        <meshStandardMaterial color={palette.airframe} metalness={0.6} roughness={0.34} wireframe={wireframe} />
+        <meshPhysicalMaterial clearcoat={0.18} clearcoatRoughness={0.42} color={palette.airframe} metalness={0.6} roughness={0.34} wireframe={wireframe} />
       </mesh>
       <mesh position={[0, -0.42, -0.32]} castShadow>
         <sphereGeometry args={[0.3, 20, 16]} />
@@ -250,19 +230,19 @@ function AerialDrone({ onSelect, wireframe, simulation }: Omit<ModelProps, "plat
         <group key={index} position={[x * 1.42, 0, z * 1.42]} rotation={[0, Math.PI / 4, 0]}>
           <mesh rotation={[0, 0, Math.PI / 2]} castShadow>
             <cylinderGeometry args={[0.075, 0.11, 2.05, 16]} />
-            <meshStandardMaterial color={palette.dark} metalness={0.72} roughness={0.3} wireframe={wireframe} />
+            <meshPhysicalMaterial clearcoat={0.18} clearcoatRoughness={0.42} color={palette.dark} metalness={0.72} roughness={0.3} wireframe={wireframe} />
           </mesh>
           <mesh position={[0, 0.13, 0]} castShadow>
             <cylinderGeometry args={[0.22, 0.28, 0.2, 24]} />
-            <meshStandardMaterial color={palette.airframeDark} metalness={0.7} roughness={0.3} wireframe={wireframe} />
+            <meshPhysicalMaterial clearcoat={0.18} clearcoatRoughness={0.42} color={palette.airframeDark} metalness={0.7} roughness={0.3} wireframe={wireframe} />
           </mesh>
           <mesh position={[0, 0.25, 0]}>
             <cylinderGeometry args={[0.42, 0.42, 0.035, 32]} />
-            <meshStandardMaterial color={palette.edge} metalness={0.72} roughness={0.28} wireframe={wireframe} />
+            <meshPhysicalMaterial clearcoat={0.18} clearcoatRoughness={0.42} color={palette.edge} metalness={0.72} roughness={0.28} wireframe={wireframe} />
           </mesh>
           <mesh position={[0, 0.29, 0]} rotation={[0, index * 0.7, 0]}>
-            <boxGeometry args={[0.82, 0.025, 0.055]} />
-            <meshStandardMaterial color={palette.accent} metalness={0.5} roughness={0.3} wireframe={wireframe} />
+            <RoundedBox args={[0.82, 0.025, 0.055]} radius={0.012} smoothness={3} />
+            <meshPhysicalMaterial clearcoat={0.18} clearcoatRoughness={0.42} color={palette.accent} metalness={0.5} roughness={0.3} wireframe={wireframe} />
           </mesh>
         </group>
       ))}
@@ -272,6 +252,7 @@ function AerialDrone({ onSelect, wireframe, simulation }: Omit<ModelProps, "plat
 }
 
 function Vessel({ onSelect, wireframe, simulation, usv }: Omit<ModelProps, "platform"> & { usv: boolean }) {
+  const selectedPart = useWorkspaceStore((s) => s.selectedPart);
   const root = useRef<THREE.Group>(null);
   const hullGeometry = useMemo(() => {
     const shape = new THREE.Shape();
@@ -312,17 +293,31 @@ function Vessel({ onSelect, wireframe, simulation, usv }: Omit<ModelProps, "plat
         receiveShadow
         onClick={(event) => { event.stopPropagation(); onSelect(usv ? "USV hull" : "ship hull"); }}
       >
-        <meshStandardMaterial color={palette.hull} metalness={0.58} roughness={0.38} wireframe={wireframe} />
+        <meshPhysicalMaterial clearcoat={0.22} clearcoatRoughness={0.3} color={selectedPart === (usv ? "USV hull" : "ship hull") ? "#b2eaf0" : palette.hull} metalness={0.72} roughness={0.32} emissive={selectedPart === (usv ? "USV hull" : "ship hull") ? "#126b7c" : "#000000"} emissiveIntensity={selectedPart === (usv ? "USV hull" : "ship hull") ? 0.85 : 0} wireframe={wireframe} />
       </mesh>
       <Part name="main deck" position={[0, 0.02, 0]} scale={[usv ? 2.7 : 3.8, 0.18, 17]} color={palette.deck} onSelect={onSelect} wireframe={wireframe} />
       <Part name="bow deck" position={[0, 0.11, -7.1]} scale={[2.3, 0.12, 2.9]} color="#9aa8aa" onSelect={onSelect} wireframe={wireframe} />
+      {!usv && <group name="VLS_Array" onClick={(event) => { event.stopPropagation(); onSelect("VLS_Array"); }}>
+        {Array.from({ length: 16 }, (_, index) => {
+          const row = Math.floor(index / 8);
+          const column = index % 8;
+          return <group key={index} position={[(column - 3.5) * 0.34, 0.25, -7.4 + row * 0.62]}>
+            <mesh><cylinderGeometry args={[0.125, 0.14, 0.16, 16]} /><meshPhysicalMaterial color="#263d49" metalness={0.78} roughness={0.3} /></mesh>
+            <mesh position={[0, 0.085, 0]}><torusGeometry args={[0.105, 0.018, 6, 18]} /><meshPhysicalMaterial clearcoat={0.18} clearcoatRoughness={0.42} color="#91a8b1" metalness={0.82} roughness={0.24} /></mesh>
+          </group>;
+        })}
+      </group>}
+      {!usv && <group name="Deck_Gun" position={[0, 0.34, -9.05]} onClick={(event) => { event.stopPropagation(); onSelect("Deck_Gun"); }}>
+        <mesh><cylinderGeometry args={[0.55, 0.62, 0.32, 32]} /><meshPhysicalMaterial color="#506674" metalness={0.72} roughness={0.34} /></mesh>
+        <mesh position={[0, 0.24, 0.42]} rotation={[Math.PI / 2.5, 0, 0]}><cylinderGeometry args={[0.105, 0.14, 1.45, 20]} /><meshPhysicalMaterial color="#83949b" metalness={0.78} roughness={0.3} /></mesh>
+      </group>}
       {usv ? (
         <>
           <Part name="autonomy module" position={[0, 0.72, -0.9]} scale={[1.7, 1.15, 2.5]} color={palette.airframeDark} onSelect={onSelect} wireframe={wireframe} />
           <Part name="sensor mast" position={[0, 1.75, -1.1]} scale={[0.12, 1.55, 0.12]} color={palette.edge} onSelect={onSelect} wireframe={wireframe} />
           <mesh position={[0, 2.58, -1.1]}>
             <sphereGeometry args={[0.34, 20, 16]} />
-            <meshStandardMaterial color={palette.accent} metalness={0.55} roughness={0.3} wireframe={wireframe} />
+            <meshPhysicalMaterial clearcoat={0.18} clearcoatRoughness={0.42} color={palette.accent} metalness={0.55} roughness={0.3} wireframe={wireframe} />
           </mesh>
         </>
       ) : (
@@ -333,21 +328,29 @@ function Vessel({ onSelect, wireframe, simulation, usv }: Omit<ModelProps, "plat
             <group key={side}>
               {[-3.8, -3.1, -2.4, -1.7].map((z) => (
                 <mesh key={z} position={[side * 1.235, 1.25, z]}>
-                  <boxGeometry args={[0.035, 0.24, 0.32]} />
-                  <meshStandardMaterial color="#183747" metalness={0.5} roughness={0.2} />
+                  <RoundedBox args={[0.035, 0.24, 0.32]} radius={0.012} smoothness={3} />
+                  <meshPhysicalMaterial clearcoat={0.18} clearcoatRoughness={0.42} color="#183747" metalness={0.5} roughness={0.2} />
                 </mesh>
               ))}
             </group>
           ))}
           <Part name="aft hangar" position={[0, 0.83, 5.1]} scale={[2.75, 1.35, 3.15]} color="#71868f" onSelect={onSelect} wireframe={wireframe} />
+          <group name="Flight_Deck_Markings" position={[0, 0.94, 7.2]}>
+            <mesh rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[1.12, 1.2, 64]} /><meshBasicMaterial color="#d6e3e7" /></mesh>
+            <mesh rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[0.08, 0.13, 32]} /><meshBasicMaterial color="#f59e0b" /></mesh>
+          </group>
+          {[-1, 1].map((side) => <group key={side} name={side < 0 ? "Port_RHIB" : "Starboard_RHIB"} position={[side * 1.72, 0.46, 2.2]}>
+            <mesh rotation={[0, 0, Math.PI / 2]}><capsuleGeometry args={[0.24, 1.15, 5, 12]} /><meshPhysicalMaterial color="#344c59" metalness={0.35} roughness={0.48} /></mesh>
+            <mesh position={[0, 0.22, 0]}><RoundedBox args={[0.42, 0.28, 0.62]} radius={0.08} smoothness={3} /><meshPhysicalMaterial clearcoat={0.18} clearcoatRoughness={0.42} color="#8499a2" metalness={0.45} roughness={0.4} /></mesh>
+          </group>)}
           <Part name="sensor mast" position={[0, 2.8, -2.35]} scale={[0.16, 2.2, 0.16]} color={palette.edge} onSelect={onSelect} wireframe={wireframe} />
           <mesh position={[0, 4.05, -2.35]}>
-            <boxGeometry args={[1.05, 0.22, 0.72]} />
-            <meshStandardMaterial color={palette.accent} metalness={0.55} roughness={0.32} wireframe={wireframe} />
+            <RoundedBox args={[1.05, 0.22, 0.72]} radius={0.012} smoothness={3} />
+            <meshPhysicalMaterial clearcoat={0.18} clearcoatRoughness={0.42} color={palette.accent} metalness={0.55} roughness={0.32} wireframe={wireframe} />
           </mesh>
           <mesh position={[0, 1.65, 5.1]}>
-            <boxGeometry args={[2.9, 0.06, 3.3]} />
-            <meshStandardMaterial color="#273e49" metalness={0.4} roughness={0.5} wireframe={wireframe} />
+            <RoundedBox args={[2.9, 0.06, 3.3]} radius={0.012} smoothness={3} />
+            <meshPhysicalMaterial clearcoat={0.18} clearcoatRoughness={0.42} color="#273e49" metalness={0.4} roughness={0.5} wireframe={wireframe} />
           </mesh>
         </>
       )}
@@ -356,7 +359,7 @@ function Vessel({ onSelect, wireframe, simulation, usv }: Omit<ModelProps, "plat
           {[-6, -3, 0, 3, 6].map((z) => (
             <mesh key={z} position={[side * (usv ? 1.35 : 1.92), 0.25, z]}>
               <cylinderGeometry args={[0.035, 0.035, 0.52, 8]} />
-              <meshStandardMaterial color={palette.edge} metalness={0.7} roughness={0.3} />
+              <meshPhysicalMaterial clearcoat={0.18} clearcoatRoughness={0.42} color={palette.edge} metalness={0.7} roughness={0.3} />
             </mesh>
           ))}
         </group>

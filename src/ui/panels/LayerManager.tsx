@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Layers3, ChevronDown, Check, Lock } from "lucide-react";
+import { Layers3, ChevronDown, Check, Lock, RotateCcw } from "lucide-react";
 import { LAYER_CATALOG } from "../../store/layerStore";
 import { useLayerStore } from "../../store/layerStore";
 import type { VisualizationLayerId } from "../../visualization/layers/layerDefinitions";
@@ -8,6 +8,7 @@ export default function LayerManager() {
   const [expanded, setExpanded] = useState(false);
   const enabled = useLayerStore((state) => state.enabled);
   const toggle = useLayerStore((state) => state.toggle);
+  const reset = useLayerStore((state) => state.reset);
 
   return (
     <section className="layer-manager" aria-label="Visualization layer manager">
@@ -23,6 +24,10 @@ export default function LayerManager() {
       </button>
       {expanded && (
         <div className="layer-manager-list">
+          <div className="layer-manager-actions">
+            <span>SCENE COMPOSITION</span>
+            <button type="button" onClick={reset} title="Restore default layer visibility"><RotateCcw size={10} /> RESET</button>
+          </div>
           {LAYER_CATALOG.map((layer) => {
             const locked = layer.availability === "planned";
             const active = enabled[layer.id as VisualizationLayerId];

@@ -1,220 +1,325 @@
 import { useEffect, useMemo, useRef } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { OrbitControls } from "@react-three/drei";
-import * as T from "three";
+import { Grid, Html, Line, OrbitControls, GizmoHelper, GizmoViewport } from "@react-three/drei";
+import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
+import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
+import { SSAOPass } from "three/examples/jsm/postprocessing/SSAOPass.js";
+import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
+import { ShaderPass } from "three/examples/jsm/postprocessing/ShaderPass.js";
+import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
+import { VignetteShader } from "three/examples/jsm/shaders/VignetteShader.js";
+import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
+import * as THREE from "three";
 import { PlatformModel } from "../models/generators/PlatformModels";
 import { getPlatformById } from "../domain/platforms/registry";
 import { useLayerStore } from "../store/layerStore";
-import {
-  useWorkspaceStore,
-  type Platform,
-  type View,
-} from "../store/workspaceStore";
+import { useWorkspaceStore, type Platform, type View } from "../store/workspaceStore";
 
-const platformCatalogId: Record<Platform, string> = {
-  aircraft: "FX-01",
-  uav: "UAV-02",
-  vessel: "NV-01",
-  usv: "USV-03",
-};
+const catalog: Record<Platform, string> = { aircraft: "FX-01", uav: "UAV-02", vessel: "NV-01", usv: "USV-03" };
+const distances: Record<Platform, number> = { aircraft: 18, uav: 15, vessel: 34, usv: 24 };
 
-function clamp01(value: number) { return Math.max(0, Math.min(1, value)); }
-function Atmosphere({ night, sea }: { night: boolean; sea: boolean }) {
+function Sky({ maritime, night }: { maritime: boolean; night: boolean }) {
   const geometry = useMemo(() => {
-    const sphere = new T.SphereGeometry(240, 40, 24);
+    const sphere = new THREE.SphereGeometry(260, 48, 32);
     const positions = sphere.attributes.position;
-    const colors: number[] = [];
-    const zenith = new T.Color(night ? '#07121e' : sea ? '#3d7186' : '#607d8b');
-    const horizon = new T.Color(night ? '#172d3b' : sea ? '#9ab8c1' : '#a5b3b5');
-    const low = new T.Color(night ? '#111d28' : sea ? '#496c79' : '#5c6b6d');
-    const color = new T.Color();
-    for (let i = 0; i < positions.count; i += 1) {
-      const y = positions.getY(i) / 240;
-      color.copy(horizon).lerp(zenith, clamp01((y + 0.08) / 0.92));
-      if (y < -0.08) color.copy(low).lerp(horizon, clamp01((y + 1) / 0.92));
-      colors.push(color.r, color.g, color.b);
+    const colors = new Float32Array(positions.count * 3);
+    const zenith = new THREE.Color(night ? "#06101b" : maritime ? "#173a4d" : "#31546c");
+    const horizon = new THREE.Color(night ? "#142a39" : maritime ? "#7a9eaa" : "#9bb3bd");
+    const ground = new THREE.Color(night ? "#0a1722" : maritime ? "#315766" : "#3d5360");
+    const color = new THREE.Color();
+    for (let i = 0; i < positions.count; i++) {
+      const h = positions.getY(i) / 260;
+      if (h < -0.04) color.copy(ground).lerp(horizon, THREE.MathUtils.clamp((h + 1) / 0.96, 0, 1));
+      else color.copy(horizon).lerp(zenith, THREE.MathUtils.clamp((h + 0.04) / 0.95, 0, 1));
+      colors.set([color.r, color.g, color.b], i * 3);
     }
-    sphere.setAttribute('color', new T.Float32BufferAttribute(colors, 3));
+    sphere.setAttribute("color", new THREE.BufferAttribute(colors, 3));
     return sphere;
-  }, [night, sea]);
-  return <mesh geometry={geometry} renderOrder={-10}><meshBasicMaterial vertexColors side={T.BackSide} depthWrite={false} fog={false} /></mesh>;
+  }, [maritime, night]);
+  useEffect(() => () => geometry.dispose(), [geometry]);
+  return <mesh geometry={geometry} scale={[-1, 1, 1]} renderOrder={-10}><meshBasicMaterial vertexColors side={THREE.BackSide} depthWrite={false} fog={false} /></mesh>;
 }
+
+function StudioBackdrop() {
+  const geometry = useMemo(() => {
+    const sphere = new THREE.SphereGeometry(260, 48, 32);
+    const positions = sphere.attributes.position;
+    const colors = new Float32Array(positions.count * 3);
+    const zenith = new THREE.Color("#050b14");
+    const horizon = new THREE.Color("#142b3a");
+    const vignette = new THREE.Color("#08121e");
+    const color = new THREE.Color();
+    for (let i = 0; i < positions.count; i++) {
+      const direction = new THREE.Vector3().fromBufferAttribute(positions, i).normalize();
+      const horizonMix = Math.pow(1 - Math.abs(direction.y), 2.2);
+      const edgeShade = THREE.MathUtils.smoothstep(Math.abs(direction.x), 0.35, 1) * 0.22;
+      color.copy(zenith).lerp(horizon, horizonMix).lerp(vignette, edgeShade);
+      colors.set([color.r, color.g, color.b], i * 3);
+    }
+    sphere.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+    return sphere;
+  }, []);
+  useEffect(() => () => geometry.dispose(), [geometry]);
+  return <mesh geometry={geometry} scale={[-1, 1, 1]} renderOrder={-10}><meshBasicMaterial vertexColors side={THREE.BackSide} depthWrite={false} fog={false} /></mesh>;
+}
+
+function CloudDeck() {
+  return <group name="atmospheric-cloud-layer">
+    <mesh position={[-42, -16, -72]} scale={[42, 4.2, 17]}><sphereGeometry args={[1, 28, 14]} /><meshBasicMaterial color="#b9d2dc" transparent opacity={.045} depthWrite={false} fog={false} /></mesh>
+    <mesh position={[18, -19, -88]} scale={[54, 4.8, 20]}><sphereGeometry args={[1, 28, 14]} /><meshBasicMaterial color="#d2e1e5" transparent opacity={.035} depthWrite={false} fog={false} /></mesh>
+    <mesh position={[72, -17, -54]} scale={[32, 3.5, 15]}><sphereGeometry args={[1, 24, 12]} /><meshBasicMaterial color="#b9d2dc" transparent opacity={.04} depthWrite={false} fog={false} /></mesh>
+  </group>;
+}
+
 function Ocean({ night }: { night: boolean }) {
-  const ref = useRef<T.Mesh>(null);
+  const material = useMemo(() => new THREE.ShaderMaterial({
+    uniforms: { uTime: { value: 0 }, uNight: { value: night ? 1 : 0 } },
+    vertexShader: `uniform float uTime; varying vec2 vUv; varying float vWave; void main(){vUv=uv;vec3 p=position;float a=sin(p.x*.075+uTime*.72)*.15;float b=cos(p.y*.11-uTime*.48)*.09;float c=sin((p.x+p.y)*.045+uTime*.34)*.055;p.z+=a+b+c;vWave=a+b+c;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`,
+    fragmentShader: `uniform float uNight; varying vec2 vUv; varying float vWave; void main(){vec3 deep=mix(vec3(.018,.105,.145),vec3(.008,.035,.065),uNight);vec3 crest=mix(vec3(.055,.24,.29),vec3(.025,.12,.17),uNight);float glint=smoothstep(.035,.18,vWave)*.22;float bands=.025*sin(vUv.x*210.+vUv.y*85.);gl_FragColor=vec4(mix(deep,crest,.25+glint+bands),1.);}`,
+  }), [night]);
+  useFrame(({ clock }) => { material.uniforms.uTime.value = clock.elapsedTime; });
+  useEffect(() => () => material.dispose(), [material]);
+  return <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -1.45, 0]} receiveShadow><planeGeometry args={[230, 230, 128, 128]} /><primitive object={material} attach="material" /></mesh>;
+}
+
+function Wake({ active }: { active: boolean }) {
+  const mesh = useRef<THREE.Mesh>(null);
+  const geometry = useMemo(() => {
+    const shape = new THREE.Shape();
+    shape.moveTo(0, -8); shape.quadraticCurveTo(-1.4, -4, -2.2, 0);
+    shape.quadraticCurveTo(-1.05, 3.5, 0, 7);
+    shape.quadraticCurveTo(1.05, 3.5, 2.2, 0);
+    shape.quadraticCurveTo(1.4, -4, 0, -8);
+    return new THREE.ShapeGeometry(shape, 24);
+  }, []);
   useFrame(({ clock }) => {
-    if (ref.current) ref.current.position.z = Math.sin(clock.elapsedTime * 0.12) * 0.1;
+    if (!mesh.current) return;
+    mesh.current.scale.x = (active ? 1.05 : .72) + Math.sin(clock.elapsedTime * 1.4) * .035;
+    const material = mesh.current.material as THREE.MeshBasicMaterial;
+    material.opacity = active ? .22 + Math.sin(clock.elapsedTime * 2) * .035 : .08;
   });
-  return (
-    <mesh
-      ref={ref}
-      rotation={[-Math.PI / 2, 0, 0]}
-      position={[0, -1.5, 0]}
-      receiveShadow
-    >
-      <planeGeometry args={[260, 260, 120, 120]} />
-      <meshStandardMaterial
-        color={night ? "#071a29" : "#17485d"}
-        metalness={0.5}
-        roughness={0.24}
-      />
-    </mesh>
-  );
+  useEffect(() => () => geometry.dispose(), [geometry]);
+  return <mesh ref={mesh} geometry={geometry} rotation={[-Math.PI / 2, 0, 0]} position={[0, -1.36, 8]} renderOrder={2}>
+    <meshBasicMaterial color="#a8e3e8" transparent opacity={.12} depthWrite={false} />
+  </mesh>;
 }
 
-function Rig() {
-  const { camera } = useThree();
-  const view = useWorkspaceStore((state) => state.view);
-  const platform = useWorkspaceStore((state) => state.platform);
-  const controls = useRef<any>(null);
+function Lighting({ night }: { night: boolean }) {
+  return <>
+    <ambientLight intensity={night ? .22 : .38} />
+    <hemisphereLight args={["#b9d7e4", "#172631", night ? .5 : .82]} />
+    <directionalLight position={[18, 24, -16]} intensity={night ? 2 : 3.4} color="#d9eaf2" castShadow shadow-mapSize={[2048, 2048]} shadow-camera-near={1} shadow-camera-far={90} shadow-camera-left={-28} shadow-camera-right={28} shadow-camera-top={28} shadow-camera-bottom={-28} shadow-bias={-.00012} />
+    <directionalLight position={[-12, 7, 12]} intensity={1.05} color="#35c7df" />
+    <pointLight position={[10, 4, 8]} intensity={night ? .32 : .52} color="#d28c5c" />
+  </>;
+}
 
+function StudioIBL() {
+  const { gl, scene } = useThree();
   useEffect(() => {
-    const distance =
-      platform === "vessel" ? 34 : platform === "usv" ? 24 : platform === "uav" ? 15 : 18;
-    const positions: Record<View, [number, number, number]> = {
-      iso: [distance, distance * 0.7, -distance],
-      top: [0, distance * 2, 0.001],
-      bottom: [0, -distance * 2, 0.001],
-      front: [0, 3, -distance * 1.6],
-      back: [0, 3, distance * 1.6],
-      left: [-distance * 1.6, 3, 0],
-      right: [distance * 1.6, 3, 0],
-    };
-    camera.position.set(...positions[view]);
-    camera.up.set(0, 1, 0);
-    if (view === "top") camera.up.set(0, 0, -1);
-    if (view === "bottom") camera.up.set(0, 0, 1);
-    camera.lookAt(0, 0, 0);
-    controls.current?.target.set(0, 0, 0);
-    controls.current?.update();
-  }, [camera, view, platform]);
-
-  return (
-    <OrbitControls
-      ref={controls}
-      makeDefault
-      enableDamping
-      dampingFactor={0.08}
-      minDistance={3}
-      maxDistance={140}
-    />
-  );
+    const pmrem = new THREE.PMREMGenerator(gl);
+    const room = new RoomEnvironment();
+    const target = pmrem.fromScene(room, .04);
+    const previous = scene.environment;
+    scene.environment = target.texture;
+    scene.environmentIntensity = .72;
+    return () => { scene.environment = previous; target.dispose(); pmrem.dispose(); };
+  }, [gl, scene]);
+  return null;
 }
 
-function SensorMarkers({ onSelect }: { onSelect: (name: string) => void }) {
-  const platform = useWorkspaceStore((state) => state.platform);
-  const definition = getPlatformById(platformCatalogId[platform]);
+function CameraRig() {
+  const { camera, scene } = useThree();
+  const controls = useRef<any>(null);
+  const view = useWorkspaceStore((s) => s.view);
+  const platform = useWorkspaceStore((s) => s.platform);
+  const selectedPart = useWorkspaceStore((s) => s.selectedPart);
+  const destination = useRef(new THREE.Vector3());
+  const targetLook = useRef(new THREE.Vector3(0, 0, 0));
+  const transitioning = useRef(true);
+  const distance = distances[platform];
+  useEffect(() => {
+    transitioning.current = true;
+    if (view === "focus" && selectedPart) {
+      const selectedObject = scene.getObjectByName(selectedPart);
+      if (selectedObject) {
+        const focus = new THREE.Vector3();
+        selectedObject.getWorldPosition(focus);
+        targetLook.current.copy(focus);
+        destination.current.copy(focus).add(new THREE.Vector3(distance * .72, distance * .48, -distance * .72));
+        return;
+      }
+    }
+    targetLook.current.set(0, 0, 0);
+    const positions: Record<Exclude<View, "focus">, [number, number, number]> = {
+      iso: [distance, distance * .72, -distance], top: [0, distance * 2.1, .001],
+      bottom: [0, -distance * 2.1, .001], front: [0, 3, -distance * 1.7],
+      back: [0, 3, distance * 1.7], left: [-distance * 1.7, 3, 0], right: [distance * 1.7, 3, 0],
+    };
+    destination.current.set(...(view === "focus" ? positions.iso : positions[view]));
+  }, [view, distance, selectedPart, scene]);
+  useFrame(() => {
+    if (transitioning.current) camera.position.lerp(destination.current, .075);
+    if (controls.current) {
+      if (transitioning.current) {
+        controls.current.target.lerp(targetLook.current, .075);
+        if (controls.current.target.distanceToSquared(targetLook.current) < .002 && camera.position.distanceToSquared(destination.current) < .02) transitioning.current = false;
+      }
+      controls.current.update();
+    }
+  });
+  return <OrbitControls ref={controls} makeDefault enableDamping dampingFactor={.075} rotateSpeed={.72} zoomSpeed={.85} panSpeed={.65} minDistance={4} maxDistance={110} />;
+}
 
-  if (!definition) return null;
-
-  return (
-    <group name="illustrative-sensor-markers">
-      {definition.sensors.map((sensor) => (
-        <group key={sensor.id} position={sensor.position}>
-          <mesh name={sensor.id} onClick={(event) => { event.stopPropagation(); onSelect('Sensor · ' + sensor.id); }}>
-            <sphereGeometry args={[0.16, 20, 16]} />
-            <meshStandardMaterial color='#62d2e5' emissive='#1a7288' emissiveIntensity={1.1} roughness={0.25} metalness={0.35} />
-          </mesh>
-          <mesh rotation={[Math.PI / 2, 0, 0]}>
-            <torusGeometry args={[0.29, 0.018, 6, 32]} />
-            <meshBasicMaterial color='#62d2e5' transparent opacity={0.72} />
-          </mesh>
-          <mesh><sphereGeometry args={[0.035, 8, 8]} /><meshBasicMaterial color='#d8fbff' /></mesh>
-        </group>
-      ))}
+function SensorSweep({ maritime }: { maritime: boolean }) {
+  const sweep = useRef<THREE.Group>(null);
+  useFrame(({ clock }) => { if (sweep.current) sweep.current.rotation.y = clock.elapsedTime * .55; });
+  return <group name="sensor-visualization">
+    <mesh position={[0, 1.7, 0]} rotation={[Math.PI, 0, 0]}><coneGeometry args={[maritime ? 7 : 9, maritime ? 10 : 13, 48, 1, true]} /><meshBasicMaterial color="#22d3ee" transparent opacity={.075} side={THREE.DoubleSide} depthWrite={false} /></mesh>
+    <group ref={sweep} position={[0, 2.2, 0]}>
+      <mesh rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[maritime ? 8 : 10, .018, 6, 96]} /><meshBasicMaterial color="#22d3ee" transparent opacity={.6} /></mesh>
+      <mesh rotation={[-Math.PI / 2, 0, 0]}><circleGeometry args={[maritime ? 8 : 10, 48, 0, Math.PI / 5]} /><meshBasicMaterial color="#22d3ee" transparent opacity={.13} side={THREE.DoubleSide} depthWrite={false} /></mesh>
     </group>
-  );
+  </group>;
+}
+
+function EngineeringOverlays({ maritime }: { maritime: boolean }) {
+  const overlays = useWorkspaceStore((s) => s.overlays);
+  const exploded = useWorkspaceStore((s) => s.exploded);
+  const length = maritime ? 19.1 : 12.5;
+  const width = maritime ? 4.1 : 12.5;
+  return <group name="engineering-overlays">
+    {overlays.thrustVector && !maritime && <group><Line points={[[0, -.1, 5.7], [0, -.1, 10.2]]} color="#22d3ee" lineWidth={2} /><Html position={[0, .2, 10.5]} center distanceFactor={18}><span className="scene-callout">THRUST VECTOR · ILLUSTRATIVE</span></Html></group>}
+    {(overlays.sensorCone || overlays.radar) && <SensorSweep maritime={maritime} />}
+    {overlays.dimensions && <group>
+      <Line points={[[-width / 2, -1.1, -length / 2], [width / 2, -1.1, -length / 2]]} color="#22d3ee" lineWidth={1} dashed dashSize={.22} gapSize={.12} />
+      <Line points={[[width / 2 + .6, -1.1, -length / 2], [width / 2 + .6, -1.1, length / 2]]} color="#22d3ee" lineWidth={1} dashed dashSize={.22} gapSize={.12} />
+      <Html position={[0, -.9, -length / 2 - .7]} center distanceFactor={18}><span className="scene-callout">{maritime ? "BEAM 4.1 m" : "WINGSPAN 12.5 m"}</span></Html>
+      <Html position={[width / 2 + 1, -.8, 0]} center distanceFactor={18}><span className="scene-callout">{maritime ? "LENGTH 19.1 m" : "LENGTH 12.5 m"}</span></Html>
+    </group>}
+    {overlays.exploded && exploded > 0 && <Html position={[0, 4 + exploded * .035, 0]} center distanceFactor={20}><span className="scene-callout">ASSEMBLY SEPARATION · {exploded}%</span></Html>}
+    {overlays.crossSection && <mesh rotation={[0, Math.PI / 2, 0]}><planeGeometry args={[30, 30]} /><meshBasicMaterial color="#22d3ee" transparent opacity={.08} side={THREE.DoubleSide} /></mesh>}
+  </group>;
+}
+
+function PostProcessing() {
+  const { gl, scene, camera, size } = useThree();
+  const compact = size.width <= 640;
+  const composer = useMemo(() => {
+    const fx = new EffectComposer(gl);
+    fx.addPass(new RenderPass(scene, camera));
+    if (!compact) {
+      const ao = new SSAOPass(scene, camera, size.width, size.height);
+      ao.kernelRadius = 7; ao.minDistance = .002; ao.maxDistance = .12;
+      fx.addPass(ao);
+    }
+    fx.addPass(new UnrealBloomPass(new THREE.Vector2(size.width, size.height), .24, .55, .88));
+    const vignette = new ShaderPass(VignetteShader);
+    vignette.uniforms.darkness.value = .72; vignette.uniforms.offset.value = 1.12;
+    fx.addPass(vignette);
+    fx.addPass(new OutputPass());
+    return fx;
+  }, [gl, scene, camera, compact, size.width, size.height]);
+  useEffect(() => { composer.setSize(size.width, size.height); composer.setPixelRatio(Math.min(window.devicePixelRatio || 1, compact ? 1.15 : 1.5)); }, [composer, size]);
+  useEffect(() => () => composer.dispose(), [composer]);
+  useFrame((_, delta) => composer.render(delta), 1);
+  return null;
 }
 
 function World({ onSelect }: { onSelect: (name: string) => void }) {
-  const platform = useWorkspaceStore((state) => state.platform);
-  const display = useWorkspaceStore((state) => state.display);
-  const simulation = useWorkspaceStore((state) => state.simulation);
-  const night = useWorkspaceStore((state) => state.night);
-  const layers = useLayerStore((state) => state.enabled);
-  const sea = platform === "vessel" || platform === "usv";
+  const platform = useWorkspaceStore((s) => s.platform);
+  const domain = useWorkspaceStore((s) => s.domain);
+  const viewMode = useWorkspaceStore((s) => s.viewMode);
+  const simulation = useWorkspaceStore((s) => s.simulation);
+  const night = useWorkspaceStore((s) => s.night);
+  const overlays = useWorkspaceStore((s) => s.overlays);
+  const exploded = useWorkspaceStore((s) => s.exploded);
+  const hiddenParts = useWorkspaceStore((s) => s.hiddenParts);
+  const soloPart = useWorkspaceStore((s) => s.soloPart);
+  const layers = useLayerStore((s) => s.enabled);
+  const maritime = domain === "maritime";
+  const definition = getPlatformById(catalog[platform]);
   const { scene } = useThree();
-
   useEffect(() => {
-    scene.fog = layers["domain-context"]
-      ? new T.Fog(night ? "#08131d" : sea ? "#193744" : "#192832", 45, 180)
-      : null;
-    return () => {
-      scene.fog = null;
-    };
-  }, [scene, night, sea, layers["domain-context"]]);
-
-  return (
-    <>
-      <color attach="background" args={[night ? "#08131d" : sea ? "#173440" : "#111d27]} />
-      <ambientLight intensity={night ? 0.5 : 0.75} />
-      <hemisphereLight args={["#c6dce6", "#263c46", 1]} />
-      <directionalLight
-        position={[16, 22, -12]}
-        intensity={night ? 1.35 : 2.6}
-        castShadow
-        shadow-mapSize={[2048, 2048]}
-        shadow-camera-near={1}
-        shadow-camera-far={180}
-        shadow-camera-left={-55}
-        shadow-camera-right={55}
-        shadow-camera-top={55}
-        shadow-camera-bottom={-55}
-      />
-      <pointLight position={[-12, 8, 12]} intensity={0.75} color="#5eafca" />
-      <pointLight position={[10, 4, 8]} intensity={0.32} color="#d4e6ec" />
-
-      {layers["domain-context"] && sea ? (
-        <>
-          <Ocean night={night} />
-          <gridHelper args={[260, 65, "#46788b", "#244c5c"]} position={[0, -1.48, 0]} />
-        </>
-      ) : null}
-      {layers["domain-context"] && !sea ? (
-        <>
-          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -1.5, 0]}>
-            <planeGeometry args={[260, 260]} />
-            <meshStandardMaterial color={night ? "#121c25" : "#354044"} />
-          </mesh>
-          <gridHelper args={[260, 130, "#647b85", "#354a55"]} position={[0, -1.48, 0]} />
-        </>
-      ) : null}
-
-      {layers.geometry ? (
-        <PlatformModel
-          platform={platform}
-          onSelect={onSelect}
-          wireframe={display === "wireframe"}
-          simulation={simulation && layers["dynamic-state"]}
-        />
-      ) : null}
-      {layers.sensors ? <SensorMarkers onSelect={onSelect} /> : null}
-      <Rig />
-    </>
-  );
+    const assembly = scene.getObjectByName("platform-assembly");
+    assembly?.traverse((object) => {
+      if (!(object as THREE.Mesh).isMesh) return;
+      const mesh = object as THREE.Mesh;
+      if (!mesh.userData.explodeBase) mesh.userData.explodeBase = mesh.position.clone();
+      const base = mesh.userData.explodeBase as THREE.Vector3;
+      const direction = base.clone();
+      if (direction.lengthSq() < 0.01) direction.set(0, 1, 0);
+      direction.normalize();
+      mesh.position.copy(base).addScaledVector(direction, (overlays.exploded ? exploded : 0) * 0.012);
+    });
+  }, [scene, platform, exploded, overlays.exploded, layers.geometry]);
+  useEffect(() => {
+    const assembly = scene.getObjectByName("platform-assembly");
+    if (!assembly) return;
+    const selectedObject = soloPart ? assembly.getObjectByName(soloPart) : null;
+    const visibleSet = new Set<THREE.Object3D>();
+    if (selectedObject) {
+      selectedObject.traverse((object) => visibleSet.add(object));
+      let parent: THREE.Object3D | null = selectedObject;
+      while (parent) { visibleSet.add(parent); if (parent === assembly) break; parent = parent.parent; }
+    }
+    assembly.traverse((object) => {
+      object.visible = soloPart && selectedObject
+        ? visibleSet.has(object)
+        : !object.name || !hiddenParts.includes(object.name);
+    });
+  }, [scene, platform, hiddenParts, soloPart, layers.geometry]);
+  useEffect(() => {
+    const assembly = scene.getObjectByName("platform-assembly");
+    const plane = new THREE.Plane(new THREE.Vector3(1, 0, 0), 0);
+    assembly?.traverse((object) => {
+      const mesh = object as THREE.Mesh;
+      if (!mesh.isMesh || !mesh.material) return;
+      const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+      materials.forEach((material) => { material.clippingPlanes = overlays.crossSection ? [plane] : null; material.clipShadows = overlays.crossSection; material.needsUpdate = true; });
+    });
+  }, [scene, platform, overlays.crossSection, layers.geometry]);
+  useEffect(() => {
+    const assembly = scene.getObjectByName("platform-assembly");
+    assembly?.traverse((object) => {
+      const mesh = object as THREE.Mesh;
+      if (!mesh.isMesh || !mesh.material) return;
+      const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+      materials.forEach((material) => {
+        const mat = material as THREE.Material & { color?: THREE.Color; wireframe?: boolean; metalness?: number; roughness?: number };
+        if (!mat.userData.aeroBase) mat.userData.aeroBase = { color: mat.color?.getHex(), wireframe: mat.wireframe, transparent: mat.transparent, opacity: mat.opacity, depthWrite: mat.depthWrite, metalness: mat.metalness, roughness: mat.roughness };
+        const base = mat.userData.aeroBase;
+        if (viewMode === "xray") { if (mat.color) mat.color.set("#63d7e8"); mat.wireframe = false; mat.transparent = true; mat.opacity = .27; mat.depthWrite = false; if (mat.metalness !== undefined) mat.metalness = .18; }
+        else if (viewMode === "blueprint" || viewMode === "wireframe") { if (mat.color) mat.color.set(viewMode === "blueprint" ? "#22d3ee" : base.color ?? "#8aa0aa"); mat.wireframe = true; mat.transparent = false; mat.opacity = 1; mat.depthWrite = true; }
+        else { if (mat.color && base.color !== undefined) mat.color.setHex(base.color); mat.wireframe = base.wireframe; mat.transparent = base.transparent; mat.opacity = base.opacity; mat.depthWrite = base.depthWrite; if (mat.metalness !== undefined && base.metalness !== undefined) mat.metalness = base.metalness; if (mat.roughness !== undefined && base.roughness !== undefined) mat.roughness = base.roughness; }
+        mat.needsUpdate = true;
+      });
+    });
+  }, [scene, viewMode, platform, layers.geometry]);
+  useEffect(() => { scene.fog = new THREE.Fog(night ? "#08131d" : maritime ? "#173440" : "#101e2a", maritime ? 30 : 42, maritime ? 150 : 190); return () => { scene.fog = null; }; }, [scene, night, maritime]);
+  return <>
+    <color attach="background" args={[night ? "#06101a" : maritime ? "#102b39" : "#0b1420"]} />
+    {domain === "model" ? <StudioBackdrop /> : <Sky maritime={maritime} night={night} />}{domain === "aerial" && <CloudDeck />}<StudioIBL /><Lighting night={night} />
+    {layers["domain-context"] && (maritime
+      ? <><Ocean night={night} /><Wake active={simulation} /></>
+      : domain === "aerial" ? <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -1.65, 0]} receiveShadow><planeGeometry args={[180, 180]} /><meshStandardMaterial color="#0a1620" metalness={.22} roughness={.82} /></mesh> : null)}
+    {layers["domain-context"] && overlays.grid && <Grid position={[0, maritime ? -1.39 : -1.62, 0]} args={[36, 36]} cellSize={maritime ? 2 : 1} cellThickness={.3} cellColor="#244657" sectionSize={5} sectionThickness={.7} sectionColor="#36758a" fadeDistance={34} fadeStrength={1.8} infiniteGrid={false} />}
+    {layers.geometry && <group name="platform-assembly"><PlatformModel platform={platform} onSelect={onSelect} wireframe={viewMode === "wireframe" || viewMode === "blueprint"} simulation={simulation && layers["dynamic-state"]} /></group>}
+    {layers.sensors && definition?.sensors.map((sensor) => <group key={sensor.id} position={sensor.position}>
+      <mesh name={sensor.id} onClick={(event) => { event.stopPropagation(); onSelect(sensor.id); }}><sphereGeometry args={[.13, 16, 12]} /><meshPhysicalMaterial color="#22d3ee" emissive="#0b8297" emissiveIntensity={1.3} metalness={.4} roughness={.2} /></mesh>
+      <mesh rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[.24, .014, 6, 28]} /><meshBasicMaterial color="#22d3ee" transparent opacity={.75} /></mesh>
+    </group>)}
+    {Object.values(overlays).some(Boolean) && <EngineeringOverlays maritime={maritime} />}
+    <CameraRig /><GizmoHelper alignment="top-right" margin={[72, 72]}><GizmoViewport axisColors={["#ef6b68", "#68c99a", "#65bde0"]} labelColor="#dcebf0" /></GizmoHelper>
+  </>;
 }
 
 export default function Scene({ onSelect }: { onSelect: (name: string) => void }) {
-  const camera = useWorkspaceStore((state) => state.camera);
-
-  return (
-    <Canvas
-      orthographic={camera === "orthographic"}
-      dpr={[1, 1.5]}
-      shadows
-      gl={{ antialias: true, alpha: false, powerPreference: "high-performance" }}
-      camera={{
-        position: [18, 13, -18],
-        fov: 40,
-        near: 0.1,
-        far: 500,
-        zoom: camera === "orthographic" ? 12 : 1,
-      }}
-      onCreated={({ gl }) => {
-        gl.outputColorSpace = T.SRGBColorSpace;
-        gl.toneMapping = T.ACESFilmicToneMapping;
-      }}
-    >
-      <World onSelect={onSelect} />
-    </Canvas>
-  );
+  const cameraMode = useWorkspaceStore((s) => s.camera);
+  return <Canvas orthographic={cameraMode === "orthographic"} dpr={[1, 1.5]} shadows={{ type: THREE.PCFSoftShadowMap }}
+    gl={{ antialias: true, alpha: false, powerPreference: "high-performance" }}
+    camera={{ position: [18, 13, -18], fov: 40, near: .1, far: 500, zoom: cameraMode === "orthographic" ? 12 : 1 }}
+    onCreated={({ gl }) => { gl.outputColorSpace = THREE.SRGBColorSpace; gl.toneMapping = THREE.ACESFilmicToneMapping; gl.toneMappingExposure = 1.1; gl.shadowMap.enabled = true; gl.shadowMap.type = THREE.PCFSoftShadowMap; gl.localClippingEnabled = true; }}>
+    <World onSelect={onSelect} /><PostProcessing />
+  </Canvas>;
 }
