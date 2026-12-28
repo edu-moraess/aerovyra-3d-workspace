@@ -1,5 +1,7 @@
 import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
+import { RoundedBox } from "@react-three/drei";
+import { useState } from "react";
 import * as THREE from "three";
 
 type Platform = "aircraft" | "vessel" | "uav" | "usv";
@@ -66,49 +68,25 @@ function useLoftGeometry({
 }
 
 function Part({
-  name,
-  position,
-  scale,
-  color = palette.airframe,
-  wireframe = false,
-  onSelect,
-  geometry,
-  rotation,
+  name, position, scale, color = palette.airframe, wireframe = false, onSelect, geometry, rotation,
 }: {
-  name: string;
-  position: [number, number, number];
-  scale?: [number, number, number];
-  color?: string;
-  wireframe?: boolean;
-  onSelect: (name: string) => void;
-  geometry?: THREE.BufferGeometry;
-  rotation?: [number, number, number];
+  name: string; position: [number, number, number]; scale?: [number, number, number]; color?: string;
+  wireframe?: boolean; onSelect: (name: string) => void; geometry?: THREE.BufferGeometry; rotation?: [number, number, number];
 }) {
+  const [hovered, setHovered] = useState(false);
   return (
-    <mesh
-      name={name}
-      position={position}
-      scale={scale}
-      rotation={rotation}
-      geometry={geometry}
-      castShadow
-      receiveShadow
-      onClick={(event) => {
-        event.stopPropagation();
-        onSelect(name);
-      }}
-    >
-      {!geometry && <boxGeometry args={[1, 1, 1]} />}
-      <meshStandardMaterial
-        color={color}
-        metalness={0.55}
-        roughness={0.38}
-        wireframe={wireframe}
-      />
+    <mesh name={name} position={position} scale={scale} rotation={rotation} geometry={geometry}
+      castShadow receiveShadow
+      onPointerOver={(event) => { event.stopPropagation(); setHovered(true); }}
+      onPointerOut={() => setHovered(false)}
+      onClick={(event) => { event.stopPropagation(); onSelect(name); }}>
+      {!geometry && <RoundedBox args={[1, 1, 1]} radius={0.075} smoothness={3} />}
+      <meshPhysicalMaterial color={hovered ? "#b2eaf0" : color} metalness={0.72} roughness={0.32}
+        clearcoat={0.18} emissive={hovered ? "#126b7c" : "#000000"} emissiveIntensity={hovered ? 0.65 : 0}
+        wireframe={wireframe} />
     </mesh>
   );
 }
-
 function Aircraft({ onSelect, wireframe, simulation }: Omit<ModelProps, "platform">) {
   const root = useRef<THREE.Group>(null);
   const body = useMemo(
