@@ -149,6 +149,7 @@ export function validatePlatformDefinition(value: unknown): value is PlatformDef
       !Array.isArray(item.orientation) ||
       ![3, 4].includes(item.orientation.length) ||
       !item.orientation.every((n) => typeof n === "number" && Number.isFinite(n)) ||
+      (item.orientationFormat === "quaternion" && Math.hypot(...item.orientation) < 1e-8) ||
       (item.orientationFormat === "euler" && item.orientation.length !== 3) ||
       (item.orientationFormat === "quaternion" && item.orientation.length !== 4) ||
       !["euler", "quaternion"].includes(String(item.orientationFormat)) ||
