@@ -134,11 +134,13 @@ export const useWorkspaceStore = create<State>((set) => ({
   setSoloPart: (soloPart) => set({ soloPart }),
   setSimulation: (simulation) => set((state) => ({
     simulation,
+    timelineCursorSequence: simulation ? null : state.timelineCursorSequence,
     simulationState: { ...state.simulationState, paused: !simulation },
   })),
   setSimulationPaused: (paused) => set((state) => ({
     simulationState: { ...state.simulationState, paused },
     simulation: !paused,
+    timelineCursorSequence: paused ? state.timelineCursorSequence : null,
   })),
   setTimeScale: (timeScale) => set((state) => ({
     simulationState: { ...state.simulationState, timeScale },
@@ -153,7 +155,13 @@ export const useWorkspaceStore = create<State>((set) => ({
       },
     }));
   },
-  setTimelineCursorSequence: (timelineCursorSequence) => set({ timelineCursorSequence }),
+  setTimelineCursorSequence: (timelineCursorSequence) => set((state) => ({
+    timelineCursorSequence,
+    ...(timelineCursorSequence === null ? {} : {
+      simulation: false,
+      simulationState: { ...state.simulationState, paused: true },
+    }),
+  })),
   setOverlay: (id, enabled) => set((state) => ({ overlays: { ...state.overlays, [id]: enabled } })),
   toggleOverlay: (id) => set((state) => ({ overlays: { ...state.overlays, [id]: !state.overlays[id] } })),
   setExploded: (exploded) => set({ exploded: Math.max(0, Math.min(100, exploded)) }),
