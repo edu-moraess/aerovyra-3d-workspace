@@ -34,6 +34,7 @@ const hierarchy: Record<Platform, { id: string; label: string; kind: string }[]>
 export default function AssemblyTree() {
   const [expanded, setExpanded] = useState(true);
   const platform = useWorkspaceStore((s) => s.platform);
+  const domain = useWorkspaceStore((s) => s.domain);
   const selectedPart = useWorkspaceStore((s) => s.selectedPart);
   const setSelectedPart = useWorkspaceStore((s) => s.setSelectedPart);
   return <section className="assembly-tree">
@@ -41,7 +42,7 @@ export default function AssemblyTree() {
       <span><Layers3 size={13} /> ASSEMBLY HIERARCHY</span>{expanded ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
     </button>
     {expanded && <div className="assembly-items">
-      <div className="assembly-root"><Box size={12} /><b>{platform === "aircraft" ? "FX-01" : platform === "uav" ? "UAV-02" : platform === "vessel" ? "NV-01" : "USV-03"}</b><small>ROOT ASSEMBLY</small></div>
+      <div className="assembly-root"><Box size={12} /><b>{domain === "model" ? "FIGHTER-001" : platform === "aircraft" ? "FX-01" : platform === "uav" ? "UAV-02" : platform === "vessel" ? "NV-01" : "USV-03"}</b><small>ROOT ASSEMBLY</small></div>
       {hierarchy[platform].map((part) => <button key={part.id} className={selectedPart === part.id ? "assembly-part selected" : "assembly-part"} onClick={() => setSelectedPart(part.id)}>
         <span className="tree-branch" /><span className="tree-part-copy"><b>{part.label}</b><small>{part.kind}</small></span><i />
       </button>)}
