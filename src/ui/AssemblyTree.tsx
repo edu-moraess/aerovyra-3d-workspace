@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Box, Eye, EyeOff, Focus } from "lucide-react";
 import type { ComponentDefinition } from "../domain/platforms/contracts";
 import { getWorkspacePlatformDefinition } from "../domain/platforms/workspaceAdapter";
@@ -35,7 +36,7 @@ export default function AssemblyTree() {
     childrenByParent.set(parentId, siblings);
   });
 
-  const renderComponents = (parentId: string, depth: number, ancestry: Set<string>) =>
+  const renderComponents = (parentId: string, depth: number, ancestry: Set<string>): ReactNode =>
     (childrenByParent.get(parentId) ?? []).map((component) => {
       const isHidden = hiddenParts.includes(component.meshNode);
       const isSelected = selectedPart === component.meshNode;
