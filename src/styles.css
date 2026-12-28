@@ -40,3 +40,48 @@
 .library>label{margin-top:12px}
 @media(max-width:950px){.student-portfolio h2{font-size:17px}}
 @media(max-width:650px){.student-portfolio{padding:13px}.portfolio-projects{display:grid;grid-template-columns:1fr 1fr;gap:6px}.portfolio-project:last-child{grid-column:1/-1}.student-portfolio h2{font-size:18px}.portfolio-intro{font-size:9px}.registry-heading{height:36px;flex-basis:36px}}
+
+
+/* Front-end evolution 02 — project exploration and viewport controls */
+.portfolio-project{
+  width:100%;display:block;text-align:left;color:inherit;font:inherit;cursor:pointer;
+  transition:border-color .18s ease,background .18s ease,transform .18s ease;
+}
+.portfolio-project:hover,.portfolio-project:focus-visible{
+  background:#192f3b;border-color:#5790a2;outline:none;transform:translateY(-1px)
+}
+.project-description{display:block;margin:5px 0 8px;color:#8fa4ad;font-size:8px;line-height:1.45}
+.project-open{display:block;margin-top:8px;color:#78b8c8;font:7px 'DM Mono';letter-spacing:.65px}
+.project-meta{display:flex;flex-direction:column;gap:4px;padding-top:6px;border-top:1px solid #263b46;color:#6e9baa;font:6px 'DM Mono';letter-spacing:.35px}
+.command .reset-view{display:flex;align-items:center;gap:5px;margin-left:3px;border-color:#2b4653;color:#83b6c3}
+.command .reset-view:hover{background:#1a3440;color:#d6f1f4}
+.layer-manager-actions{display:flex;align-items:center;justify-content:space-between;padding:7px 3px 6px;color:#698b99;font:7px 'DM Mono';letter-spacing:.55px;border-bottom:1px solid #203540}
+.layer-manager-actions button{display:flex;align-items:center;gap:4px;padding:4px 6px;background:#1b303b;border:1px solid #365260;border-radius:3px;color:#a7d1da;font:7px 'DM Mono'}
+.layer-manager-actions button:hover{background:#244554}
+.project-overlay{position:fixed;inset:0;z-index:30;display:grid;place-items:center;padding:24px;background:#02080dcc;backdrop-filter:blur(9px)}
+.project-dialog{width:min(650px,100%);max-height:min(82vh,720px);overflow:auto;padding:22px;background:linear-gradient(145deg,#172a35,#0e1821 68%);border:1px solid #426171;border-radius:8px;box-shadow:0 24px 80px #0009}
+.project-dialog-top,.project-dialog-heading,.project-dialog-footer{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.project-dialog-top{padding-bottom:14px;border-bottom:1px solid #2c424e;color:#79aebc;font:8px 'DM Mono';letter-spacing:.8px}
+.project-dialog-top button{width:31px;height:31px;display:grid;place-items:center;background:#203743;border:1px solid #3b5b69;border-radius:4px;color:#c8e0e7}
+.project-dialog-heading{align-items:flex-end;margin:20px 0 12px}
+.project-dialog-heading small{color:#6eafc0;font:8px 'DM Mono';letter-spacing:1px}
+.project-dialog-heading h2{margin:6px 0 0;color:#e0edf1;font-size:24px;letter-spacing:-.7px}
+.project-status{padding:6px 8px;border:1px solid #456a60;border-radius:3px;color:#87c9ae;font:7px 'DM Mono';white-space:nowrap}
+.project-summary{max-width:560px;color:#a9bbc3;font-size:12px;line-height:1.7}
+.project-dialog-grid{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:22px;padding-top:18px;border-top:1px solid #2c424e}
+.project-dialog-grid label{display:block;margin-bottom:11px;color:#6f9baa;font:8px 'DM Mono';letter-spacing:.8px}
+.focus-item{display:flex;align-items:center;gap:8px;margin:9px 0;color:#c1d0d6;font-size:10px}
+.focus-item i{width:5px;height:5px;flex:0 0 5px;border-radius:50%;background:#65c6a5}
+.technology-list{margin:0 0 20px;color:#a5b8c0;font-size:10px;line-height:1.65}
+.project-dialog-footer{margin-top:22px;padding-top:14px;border-top:1px solid #2c424e;color:#688896;font:7px 'DM Mono';letter-spacing:.6px}
+.project-dialog-footer button{padding:8px 11px;background:#1b4656;border:1px solid #477c8e;border-radius:3px;color:#d2eef2;font:8px 'DM Mono'}
+@media(max-width:650px){
+  .command .reset-view{font-size:0;padding:5px 6px}
+  .command .reset-view svg{width:13px;height:13px}
+  .project-overlay{padding:10px;align-items:end}
+  .project-dialog{max-height:86vh;padding:16px;border-radius:9px 9px 4px 4px}
+  .project-dialog-heading h2{font-size:20px}
+  .project-summary{font-size:11px}
+  .project-dialog-grid{grid-template-columns:1fr;gap:8px}
+  .project-dialog-footer{align-items:flex-start;flex-direction:column}
+}
