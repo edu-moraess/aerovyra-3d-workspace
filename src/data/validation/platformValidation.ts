@@ -35,6 +35,17 @@ export function validateProvenance(value: unknown): value is ProvenanceRecord {
 
 export function validateSensorFov(value: unknown): value is NonNullable<SensorDefinition["fov"]> {
   if (!isRecord(value)) return false;
+
+  // The FOV contract is strict: reject undeclared properties.
+  const allowedKeys = new Set([
+    "horizontalAngleDeg",
+    "verticalAngleDeg",
+    "maxRangeM",
+    "boresightAxis",
+    "coordinateFrame",
+  ]);
+  if (Object.keys(value).some((key) => !allowedKeys.has(key))) return false;
+
   const axis = value.boresightAxis;
   if (
     typeof value.horizontalAngleDeg !== "number" ||
