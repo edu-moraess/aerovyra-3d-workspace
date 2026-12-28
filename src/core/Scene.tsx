@@ -306,7 +306,8 @@ function ScientificFieldOverlay() {
   useEffect(() => {
     if (!dataset || dataset.association !== "vertex" || !geometryEnabled) return;
     const matches: THREE.Mesh[] = [];
-    scene.traverse((object) => {
+    const assembly = scene.getObjectByName("platform-assembly");
+    assembly?.traverse((object) => {
       const mesh = object as THREE.Mesh;
       if (mesh.isMesh && mesh.name === dataset.meshId && mesh.geometry?.getAttribute("position")?.count === dataset.entityCount) matches.push(mesh);
     });
