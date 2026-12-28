@@ -234,12 +234,16 @@ function World({ onSelect }: { onSelect: (name: string) => void }) {
     const assembly = scene.getObjectByName("platform-assembly");
     if (!assembly) return;
     const selectedObject = soloPart ? assembly.getObjectByName(soloPart) : null;
-    const visibleAncestors = new Set<THREE.Object3D>();
-    let parent = selectedObject;
-    while (parent) { visibleAncestors.add(parent); if (parent === assembly) break; parent = parent.parent; }
+    const visibleSet = new Set<THREE.Object3D>();
+    if (selectedObject) {
+      selectedObject.traverse((object) => visibleSet.add(object));
+      let parent: THREE.Object3D | null = selectedObject;
+      while (parent) { visibleSet.add(parent); if (parent === assembly) break; parent = parent.parent; }
+    }
     assembly.traverse((object) => {
-      if (!object.name) return;
-      object.visible = soloPart ? visibleAncestors.has(object) : !hiddenParts.includes(object.name);
+      object.visible = soloPart && selectedObject
+        ? visibleSet.has(object)
+        : !object.name || !hiddenParts.includes(object.name);
     });
   }, [scene, platform, hiddenParts, soloPart]);
   useEffect(() => {
