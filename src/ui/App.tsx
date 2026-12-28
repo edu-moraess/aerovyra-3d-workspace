@@ -120,7 +120,7 @@ export default function App() {
       if (firstAvailable) setPlatform(firstAvailable.id);
     }
   };
-  const isMaritime = platform === "vessel" || platform === "usv";
+  const isMaritime = ["vessel", "usv", "frigate", "patrol-vessel"].includes(platform);
 
   // FPS monitor
   useEffect(() => {
