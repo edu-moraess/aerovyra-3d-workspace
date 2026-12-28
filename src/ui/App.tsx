@@ -109,18 +109,22 @@ export default function App() {
   const setTimeScale = useWorkspaceStore((s) => s.setTimeScale);
   const [timelineIndex, setTimelineIndex] = useState(-1);
   const [timelinePlaying, setTimelinePlaying] = useState(false);
-  const [timelineSnapshot, setTimelineSnapshot] = useState<typeof simulationState.telemetryHistory | null>(null);
-  const timelineSamples = timelineSnapshot ?? simulationState.telemetryHistory;
-  const timelineLengthRef = useRef(timelineSamples.length);
-  timelineLengthRef.current = timelineSamples.length;
+  const timelineCursorSequence = useWorkspaceStore((s) => s.timelineCursorSequence);
+  const setTimelineCursorSequence = useWorkspaceStore((s) => s.setTimelineCursorSequence);
+  const timelineSamples = simulationState.telemetryHistory;
+  const timelineSamplesRef = useRef(timelineSamples);
+  const timelineIndexRef = useRef(timelineIndex);
+  timelineSamplesRef.current = timelineSamples;
+  timelineIndexRef.current = timelineIndex;
   const displayedTimelineIndex = timelineSamples.length === 0
     ? -1
-    : timelineIndex < 0
+    : timelineCursorSequence === null
       ? timelineSamples.length - 1
-      : Math.min(timelineIndex, timelineSamples.length - 1);
+      : Math.max(0, timelineSamples.findIndex((sample) => sample.sequence === timelineCursorSequence));
   const timelineSample = displayedTimelineIndex >= 0
     ? timelineSamples[displayedTimelineIndex]
     : undefined;
+  const telemetryDisplaySample = timelineSample ?? simulationState;
 
   const asset = platforms.find((p) => p.id === platform)!;
   const platformDefinition = getWorkspacePlatformDefinition(platform);
@@ -151,27 +155,33 @@ export default function App() {
 
   useEffect(() => {
     setTimelinePlaying(false);
-    setTimelineSnapshot(null);
+    setTimelineCursorSequence(null);
     setTimelineIndex(-1);
-  }, [platform]);
+  }, [platform, setTimelineCursorSequence]);
 
   useEffect(() => {
     if (!timelinePlaying) return;
     const interval = window.setInterval(() => {
-      setTimelineIndex((current) => {
-        const lastIndex = timelineLengthRef.current - 1;
-        if (lastIndex < 0) return -1;
-        return Math.min(current < 0 ? 0 : current + 1, lastIndex);
-      });
+      const samples = timelineSamplesRef.current;
+      const lastIndex = samples.length - 1;
+      if (lastIndex < 0) return;
+      const nextIndex = Math.min(timelineIndexRef.current < 0 ? 0 : timelineIndexRef.current + 1, lastIndex);
+      setTimelineIndex(nextIndex);
+      setTimelineCursorSequence(samples[nextIndex].sequence);
     }, 500);
     return () => window.clearInterval(interval);
-  }, [timelinePlaying]);
+  }, [timelinePlaying, setTimelineCursorSequence]);
 
   useEffect(() => {
+    if (timelineCursorSequence !== null && timelineSamples.length > 0 &&
+      !timelineSamples.some((sample) => sample.sequence === timelineCursorSequence)) {
+      setTimelineIndex(0);
+      setTimelineCursorSequence(timelineSamples[0].sequence);
+    }
     if (timelinePlaying && timelineSamples.length > 0 && displayedTimelineIndex >= timelineSamples.length - 1) {
       setTimelinePlaying(false);
     }
-  }, [timelinePlaying, timelineSamples.length, displayedTimelineIndex]);
+  }, [timelinePlaying, timelineSamples, displayedTimelineIndex, timelineCursorSequence, setTimelineCursorSequence]);
 
   useEffect(() => {
     const handleRenderFps = (event: Event) => {
@@ -697,13 +707,13 @@ export default function App() {
                               setTimelinePlaying(false);
                               return;
                             }
-                            const snapshot = timelineSnapshot ?? simulationState.telemetryHistory;
+                            const snapshot = timelineSamples;
                             if (snapshot.length === 0) return;
                             const startIndex = timelineIndex < 0 || timelineIndex >= snapshot.length - 1
                               ? 0
                               : timelineIndex;
-                            setTimelineSnapshot(snapshot);
                             setTimelineIndex(startIndex);
+                            setTimelineCursorSequence(snapshot[startIndex].sequence);
                             setTimelinePlaying(true);
                           }}
                           disabled={timelineSamples.length === 0}
@@ -714,7 +724,7 @@ export default function App() {
                           className="sim-btn"
                           onClick={() => {
                             setTimelinePlaying(false);
-                            setTimelineSnapshot(null);
+                            setTimelineCursorSequence(null);
                             setTimelineIndex(-1);
                           }}
                         >
@@ -732,8 +742,9 @@ export default function App() {
                       aria-label="Telemetry history position"
                       onChange={(event) => {
                         setTimelinePlaying(false);
-                        setTimelineSnapshot(timelineSnapshot ?? simulationState.telemetryHistory);
-                        setTimelineIndex(Number(event.target.value));
+                        const nextIndex = Number(event.target.value);
+                        setTimelineIndex(nextIndex);
+                        setTimelineCursorSequence(timelineSamples[nextIndex]?.sequence ?? null);
                       }}
                       style={{ width: "100%", accentColor: "var(--accent-cyan)", cursor: timelineSamples.length < 2 ? "not-allowed" : "pointer" }}
                     />
