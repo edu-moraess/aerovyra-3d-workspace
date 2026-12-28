@@ -66,6 +66,12 @@ const platforms: {
     domainLabel: "USV",
     domain: "maritime",
   },
+  { id: "gripen-e", code: "GRIPEN-E", name: "Saab JAS 39E Gripen", desc: "Reference-inspired multirole fighter", icon: Plane, domainLabel: "AIR", domain: "aerial" },
+  { id: "f35a", code: "F-35A", name: "Lockheed Martin F-35A", desc: "Reference-inspired stealth fighter", icon: Plane, domainLabel: "AIR", domain: "aerial" },
+  { id: "mq9b", code: "MQ-9B", name: "General Atomics MQ-9B", desc: "Reference-inspired MALE UAV", icon: ScanEye, domainLabel: "UAS", domain: "aerial" },
+  { id: "quad-uav", code: "QUAD-UAV", name: "Reconnaissance Quadrotor", desc: "Reference-inspired multirotor UAV", icon: ScanEye, domainLabel: "UAS", domain: "aerial" },
+  { id: "frigate", code: "FRIGATE-01", name: "Multi-role Frigate", desc: "Reference-inspired naval combatant", icon: Ship, domainLabel: "MARITIME", domain: "maritime" },
+  { id: "patrol-vessel", code: "OPV-01", name: "Offshore Patrol Vessel", desc: "Reference-inspired patrol vessel", icon: Ship, domainLabel: "MARITIME", domain: "maritime" },
 ];
 
 const domainOptions: { id: Domain; label: string }[] = [
