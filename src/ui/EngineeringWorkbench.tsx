@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Activity, ChevronDown, Pause, Play, SlidersHorizontal } from "lucide-react";
 import { useWorkspaceStore, type OverlayId, type View, type ViewMode } from "../store/workspaceStore";
 
@@ -39,6 +39,28 @@ export default function EngineeringWorkbench() {
   const setSimulationPaused = useWorkspaceStore((s) => s.setSimulationPaused);
   const telemetry = useWorkspaceStore((s) => s.simulationState);
   const setTimeScale = useWorkspaceStore((s) => s.setTimeScale);
+  const updateTelemetry = useWorkspaceStore((s) => s.updateTelemetry);
+  const [missionSeconds, setMissionSeconds] = useState(0);
+  useEffect(() => {
+    if (!simulation) return;
+    const started = Date.now();
+    const timer = window.setInterval(() => {
+      const state = useWorkspaceStore.getState().simulationState;
+      const t = ((Date.now() - started) / 1000) * state.timeScale;
+      setMissionSeconds((value) => value + 0.5 * state.timeScale);
+      updateTelemetry({
+        time: t,
+        altitude: Math.max(0, 8400 + Math.sin(t * 0.16) * 42),
+        speed: Math.max(0, 620 + Math.sin(t * 0.22) * 18),
+        heading: (274 + Math.sin(t * 0.08) * 3 + 360) % 360,
+        pitch: 2.4 + Math.sin(t * 0.42) * 1.1,
+        roll: -1.2 + Math.sin(t * 0.31) * 1.8,
+        heave: 0.18 + Math.sin(t * 0.72) * 0.11,
+        trim: 1.1 + Math.sin(t * 0.19) * 0.4,
+      });
+    }, 500);
+    return () => window.clearInterval(timer);
+  }, [simulation, updateTelemetry]);
   const maritime = useWorkspaceStore((s) => s.domain === "maritime");
   const speedHistory = telemetry.telemetryHistory.map((sample) => sample.speed / 900);
   return <>
@@ -63,7 +85,7 @@ export default function EngineeringWorkbench() {
         <div className="metric"><small>{maritime ? "HEADING" : "AIRSPEED"}</small><strong>{maritime ? String(Math.round(telemetry.heading)).padStart(3, "0") : telemetry.speed.toFixed(0)}</strong><em>{maritime ? "°" : "kt"}</em><Sparkline values={speedHistory} /></div>
         <div className="metric"><small>{maritime ? "HEAVE / TRIM" : "PITCH / ROLL"}</small><strong>{maritime ? telemetry.heave.toFixed(2) : telemetry.pitch.toFixed(1)}</strong><em>{maritime ? "m" : "°"}</em><small className="metric-secondary">{maritime ? `TRIM ${telemetry.trim.toFixed(1)}°` : `ROLL ${telemetry.roll.toFixed(1)}°`}</small></div>
       </div>
-      <div className="telemetry-actions"><span>MISSION CLOCK <b>00:00:00</b></span><button className={simulation ? "running" : ""} onClick={() => setSimulationPaused(!simulation)}>{simulation ? <Pause size={12} /> : <Play size={12} />}{simulation ? "PAUSE" : "RUN"}</button><select aria-label="Simulation time scale" value={telemetry.timeScale} onChange={(event) => setTimeScale(Number(event.target.value) as .5 | 1 | 2)}><option value=".5">0.5×</option><option value="1">1×</option><option value="2">2×</option></select></div>
+      <div className="telemetry-actions"><span>MISSION CLOCK <b>{new Date(missionSeconds * 1000).toISOString().slice(11, 19)}</b></span><button className={simulation ? "running" : ""} onClick={() => setSimulationPaused(!simulation)}>{simulation ? <Pause size={12} /> : <Play size={12} />}{simulation ? "PAUSE" : "RUN"}</button><select aria-label="Simulation time scale" value={telemetry.timeScale} onChange={(event) => setTimeScale(Number(event.target.value) as 0.5 | 1 | 2)}><option value=".5">0.5×</option><option value="1">1×</option><option value="2">2×</option></select></div>
       <p className="telemetry-disclaimer">Synthetic telemetry · illustrative visualization only · not operational data</p>
     </section>
   </>;
