@@ -94,3 +94,70 @@
 .drawproject small{color:#91a7b1;font-size:9px;line-height:1.4}
 .drawproject em{color:#80c3d0;font:7px 'DM Mono';font-style:normal;white-space:nowrap}
 .drawproject:hover{background:#1b3440}
+
+
+/* AEROVYRA engineering workbench — visualization layer */
+:root{--av-bg:#070d14;--av-panel:rgba(10,20,30,.82);--av-border:#1e3a4c;--av-cyan:#22d3ee;--av-muted:#7893a2;--av-amber:#f59e0b;--av-green:#10b981}
+.mast{background:rgba(7,13,20,.96);border-color:var(--av-border)}
+.domain-tabs{display:flex;align-items:center;gap:4px;margin-left:auto;margin-right:18px}
+.domain-tabs button{min-height:34px;padding:0 11px;background:transparent;border:1px solid transparent;border-radius:3px;color:#7893a2;font:8px 'DM Mono';letter-spacing:.8px;white-space:nowrap}
+.domain-tabs button.active{background:#102b37;border-color:#286076;color:#b9f2f8;box-shadow:inset 0 -2px 0 var(--av-cyan)}
+.headstate{font-size:8px;white-space:nowrap}
+.viewport{background:radial-gradient(ellipse at 50% 38%,#142b39 0%,#0a1520 58%,#070d14 100%)}
+.viewport canvas{outline:none}
+.viewmode-bar{position:absolute;z-index:5;left:12px;top:66px;display:flex;gap:2px;padding:4px;background:rgba(7,16,24,.78);border:1px solid var(--av-border);border-radius:4px;backdrop-filter:blur(12px)}
+.viewmode-bar button,.engineering-tools>button{min-height:32px;padding:0 9px;background:transparent;border:1px solid transparent;border-radius:3px;color:#7893a2;font:7px 'DM Mono';letter-spacing:.65px}
+.viewmode-bar button.active,.engineering-tools>button.active{background:#123441;border-color:#2c6678;color:#b9f2f8}
+.engineering-tools{position:absolute;z-index:7;top:58px;right:12px}
+.engineering-tools>button{display:flex;align-items:center;gap:7px;background:rgba(7,16,24,.84);border-color:var(--av-border);backdrop-filter:blur(12px)}
+.overlay-menu{position:absolute;top:38px;right:0;width:258px;max-height:58vh;overflow:auto;padding:8px;background:rgba(7,17,26,.96);border:1px solid #285064;border-radius:5px;box-shadow:0 16px 45px #0009;backdrop-filter:blur(16px)}
+.overlay-menu-title{display:flex;justify-content:space-between;gap:8px;padding:7px 5px 10px;border-bottom:1px solid #1e3a4c;color:#9bdce7;font:8px 'DM Mono';letter-spacing:.8px}
+.overlay-menu-title small{color:#607f8e;font-size:7px}
+.overlay-option{width:100%;display:flex;align-items:center;gap:9px;padding:9px 5px;background:transparent;border:0;border-bottom:1px solid #172c39;text-align:left}
+.overlay-option>span:last-child{display:flex;flex-direction:column;gap:4px}
+.overlay-option b{color:#c5d8df;font-size:9px;font-weight:500}
+.overlay-option small{color:#708b99;font-size:8px}
+.check{width:16px;height:16px;display:grid;place-items:center;flex:0 0 16px;border:1px solid #426170;border-radius:3px;color:#06141b;font-size:10px}
+.check.checked{background:var(--av-cyan);border-color:var(--av-cyan)}
+.exploded-control{display:block;padding:12px 5px 5px;color:#8fb4c1;font:8px 'DM Mono';letter-spacing:.5px}
+.exploded-control b{float:right;color:var(--av-cyan)}
+.exploded-control input{display:block;width:100%;margin-top:12px;accent-color:var(--av-cyan)}
+.camera-dock{position:absolute;z-index:5;left:50%;bottom:10px;transform:translateX(-50%);display:flex;gap:2px;padding:4px;background:rgba(7,16,24,.88);border:1px solid #294b5b;border-radius:5px;backdrop-filter:blur(14px)}
+.camera-dock button{min-width:39px;min-height:34px;padding:0 7px;background:transparent;border:0;border-radius:3px;color:#809aa7;font:8px 'DM Mono'}
+.camera-dock button.active{background:#145064;color:#d6f8fb}
+.telemetry-dock{position:absolute;z-index:4;left:12px;bottom:55px;width:min(354px,calc(100% - 24px));padding:10px 11px 8px;background:rgba(7,17,26,.86);border:1px solid #25495a;border-radius:5px;backdrop-filter:blur(14px);box-shadow:0 10px 32px #0005}
+.telemetry-heading{display:flex;align-items:center;justify-content:space-between;padding-bottom:8px;border-bottom:1px solid #1e3745;color:#9fcbd5;font:8px 'DM Mono';letter-spacing:.6px}
+.telemetry-heading span,.telemetry-heading small{display:flex;align-items:center;gap:6px}
+.telemetry-heading span svg{color:var(--av-cyan)}
+.telemetry-heading small{color:#73c5a8;font-size:7px}
+.telemetry-heading small i{width:5px;height:5px;border-radius:50%;background:var(--av-green);box-shadow:0 0 8px #10b981}
+.telemetry-heading small b{padding:3px 4px;border:1px solid #6b5430;border-radius:2px;color:#e9bd72;font-size:6px;font-weight:400}
+.telemetry-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;padding:9px 0 6px}
+.metric{position:relative;min-width:0;display:flex;flex-direction:column;gap:3px;overflow:hidden}
+.metric>small{color:#6f8d9b;font:7px 'DM Mono';letter-spacing:.5px}
+.metric strong{color:#e0f1f5;font:600 17px 'DM Mono';letter-spacing:-.5px}
+.metric em{position:absolute;top:13px;right:2px;color:#6b9bab;font:8px 'DM Mono';font-style:normal}
+.telemetry-spark{width:100%;height:17px;opacity:.75}
+.metric-secondary{color:#91b5c0!important;font-size:7px!important}
+.telemetry-actions{display:flex;align-items:center;gap:6px;padding-top:7px;border-top:1px solid #1e3745;color:#6f8d9b;font:7px 'DM Mono'}
+.telemetry-actions span{flex:1}.telemetry-actions b{margin-left:5px;color:#b5cbd3;font-weight:400}
+.telemetry-actions button,.telemetry-actions select{min-height:27px;padding:0 8px;background:#102c38;border:1px solid #2b5c6d;border-radius:3px;color:#b8e9f0;font:7px 'DM Mono'}
+.telemetry-actions button{display:flex;align-items:center;gap:4px}.telemetry-actions button.running{background:#392b20;border-color:#7c5832;color:#f3c68b}
+.telemetry-disclaimer{margin:7px 0 0;color:#607b88;font:6px 'DM Mono';letter-spacing:.2px}
+.scene-callout{display:block;padding:4px 6px;background:rgba(5,17,25,.88);border:1px solid #286074;border-radius:2px;color:#9eeaf2;font:8px 'DM Mono';letter-spacing:.45px;white-space:nowrap}
+@media(max-width:950px){.domain-tabs{margin-right:8px}.domain-tabs button{padding:0 7px}.headstate{display:none}}
+@media(max-width:650px){
+ .mast{padding:0 8px}.brand{flex:0 0 auto}.brand small{font-size:6px}
+ .domain-tabs{gap:1px;margin:0 4px 0 auto}.domain-tabs button{min-height:30px;padding:0 5px;font-size:6px;letter-spacing:.2px}
+ .headtools{display:none}
+ .viewmode-bar{left:7px;top:65px;gap:0;padding:3px}.viewmode-bar button{min-height:29px;padding:0 5px;font-size:6px;letter-spacing:0}
+ .engineering-tools{top:104px;right:7px}.engineering-tools>button{min-height:30px;padding:0 7px;font-size:6px}
+ .overlay-menu{width:min(258px,calc(100vw - 14px));max-height:48vh}
+ .camera-dock{bottom:7px;max-width:calc(100% - 12px);gap:0;padding:3px}.camera-dock button{min-width:32px;min-height:32px;padding:0 4px;font-size:7px}
+ .telemetry-dock{left:7px;bottom:51px;width:min(340px,calc(100% - 14px));padding:8px}
+ .telemetry-grid{gap:6px;padding:7px 0 5px}.metric strong{font-size:14px}.metric>small{font-size:6px}
+ .telemetry-spark{height:13px}.telemetry-disclaimer{font-size:5px}
+ .telemetry-actions{font-size:6px}.telemetry-actions button,.telemetry-actions select{min-height:28px;padding:0 6px}
+ .orient{top:146px;right:7px}
+}
+@media(max-width:380px){.domain-tabs button{padding:0 3px;font-size:5px}.brand small{display:none}.viewmode-bar button{padding:0 4px}.camera-dock button{min-width:29px;padding:0 3px;font-size:6px}.telemetry-dock{bottom:48px}.metric strong{font-size:13px}}
