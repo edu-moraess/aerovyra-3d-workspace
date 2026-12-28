@@ -94,6 +94,24 @@ export interface MassProperties {
   provenance: ProvenanceRecord;
 }
 
+export interface ScientificFieldDataset {
+  id: string;
+  meshId: string;
+  association: "vertex" | "cell";
+  fieldName: string;
+  valueType: "scalar" | "vector3";
+  entityCount: number;
+  values: number[];
+  unit: string;
+  coordinateFrame: CoordinateSystem;
+  solver: string;
+  solverVersion: string;
+  sourceFile: string;
+  checksumSha256: string;
+  schemaVersion: "scientific-field.v1";
+  provenance: ProvenanceRecord;
+}
+
 export interface PlatformDefinition {
   id: string;
   name: string;
