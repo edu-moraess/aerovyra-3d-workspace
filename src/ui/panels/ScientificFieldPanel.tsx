@@ -63,7 +63,8 @@ export default function ScientificFieldPanel() {
           <div><small>FRAME</small><strong>{dataset.coordinateFrame}</strong></div>
           <div><small>SOURCE FILE</small><strong>{dataset.sourceFile}</strong></div>
           <div><small>SOURCE ID</small><strong>{dataset.provenance.sourceId}</strong></div>
-          <div><small>SHA-256</small><strong>{dataset.checksumSha256.slice(0, 16)}…</strong></div>
+          <div><small>VALUES SHA-256</small><strong>{dataset.checksumSha256.slice(0, 16)}…</strong></div>
+          <div><small>MESH FINGERPRINT</small><strong>{dataset.meshGeometrySha256 ? `${dataset.meshGeometrySha256.slice(0, 16)}…` : "MISSING · RENDER DISABLED"}</strong></div>
           <p>{dataset.provenance.description ?? "No provenance description supplied."}</p>
           <p>SHA-256 verified for the canonical values payload. {dataset.association === "vertex" ? "Vertex data is rendered only when the active mesh has the exact SHA-256 geometry fingerprint (ordered positions and indices). Matching vertex count alone is not sufficient." : "Cell-associated data is validated and retained, but cell-to-face rendering is not enabled yet."}</p>
           {dataset.association === "vertex" && (
