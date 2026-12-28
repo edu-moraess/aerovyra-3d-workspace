@@ -13,6 +13,7 @@ import * as THREE from "three";
 import { PlatformModel } from "../models/generators/PlatformModels";
 import type { SensorDefinition } from "../domain/platforms/contracts";
 import { buildSensorFovGeometry } from "../visualization/sensors/sensorFovGeometry";
+import { validateSensorFov } from "../data/validation/platformValidation";
 import { getWorkspacePlatformDefinition } from "../domain/platforms/workspaceAdapter";
 import { useLayerStore } from "../store/layerStore";
 import { useWorkspaceStore, type Platform, type View } from "../store/workspaceStore";
@@ -377,7 +378,7 @@ function World({ onSelect }: { onSelect: (name: string) => void }) {
     {layers.sensors && definition?.sensors.map((sensor) => <group key={sensor.id} position={sensor.position}>
       <mesh name={sensor.id} onClick={(event) => { event.stopPropagation(); onSelect(sensor.id); }}><sphereGeometry args={[.13, 16, 12]} /><meshPhysicalMaterial color="#22d3ee" emissive="#0b8297" emissiveIntensity={1.3} metalness={.4} roughness={.2} /></mesh>
       <mesh rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[.24, .014, 6, 28]} /><meshBasicMaterial color="#22d3ee" transparent opacity={.75} /></mesh>
-      <SensorFovVolume sensor={sensor} />
+      {validateSensorFov(sensor.fov) && <SensorFovVolume sensor={sensor} />}
     </group>)}
     {layers.explainability && definition && <Html position={[0, 5.2, 0]} center distanceFactor={20} style={{ pointerEvents: "none" }}>
       <div className="scene-callout" role="note" aria-label="Platform explainability and provenance">
