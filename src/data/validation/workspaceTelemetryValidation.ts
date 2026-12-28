@@ -26,6 +26,7 @@ export function validateWorkspaceTelemetrySnapshot(
   value: unknown,
 ): value is WorkspaceTelemetrySnapshot {
   if (!isRecord(value) || !isRecord(value.units) || !isRecord(value.provenance)) return false;
+  const units = value.units;
   const numericFields = [
     "time", "receivedAt", "sequence", "altitude", "speed",
     "heading", "pitch", "roll", "heave", "trim",
@@ -37,14 +38,14 @@ export function validateWorkspaceTelemetrySnapshot(
   const requiredUnits = ["altitude", "speed", "heading", "pitch", "roll", "heave", "trim"];
   return (
     Number.isInteger(value.sequence) &&
-    requiredUnits.every((key) => typeof value.units[key] === "string" && String(value.units[key]).trim().length > 0) &&
+    requiredUnits.every((key) => typeof units[key] === "string" && String(units[key]).trim().length > 0) &&
     Number(value.time) >= 0 &&
     Number(value.receivedAt) >= 0 &&
     Number(value.sequence) >= 0 &&
     ["measured", "simulated", "illustrative"].includes(String(value.origin)) &&
     isSupportedSchemaVersion("telemetry", String(value.schemaVersion)) &&
-    Object.keys(value.units).length === 7 &&
-    Object.entries(value.units).every(([key, unit]) =>
+    Object.keys(units).length === 7 &&
+    Object.entries(units).every(([key, unit]) =>
       ["altitude", "speed", "heading", "pitch", "roll", "heave", "trim"].includes(key) &&
       typeof unit === "string" && unit.trim().length > 0
     ) &&
