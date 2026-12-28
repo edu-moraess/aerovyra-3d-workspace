@@ -4,31 +4,37 @@ import { useWorkspaceStore, type Platform } from "../store/workspaceStore";
 const hierarchy: Record<Platform, { id: string; label: string; kind: string }[]> = {
   aircraft: [
     { id: "fuselage", label: "Fuselage", kind: "PRIMARY STRUCTURE" },
-    { id: "port-wing", label: "Port Wing", kind: "LIFT SURFACE" },
-    { id: "starboard-wing", label: "Starboard Wing", kind: "LIFT SURFACE" },
-    { id: "port-intake", label: "Port Intake", kind: "PROPULSION" },
-    { id: "starboard-intake", label: "Starboard Intake", kind: "PROPULSION" },
-    { id: "canopy-glass", label: "Canopy", kind: "COCKPIT" },
-    { id: "engine-exhaust", label: "Exhaust Nozzle", kind: "PROPULSION" },
+    { id: "port wing", label: "Port Wing", kind: "LIFT SURFACE" },
+    { id: "starboard wing", label: "Starboard Wing", kind: "LIFT SURFACE" },
+    { id: "pilot seat", label: "Pilot Seat", kind: "COCKPIT" },
+    { id: "port intake", label: "Port Intake", kind: "PROPULSION" },
+    { id: "starboard intake", label: "Starboard Intake", kind: "PROPULSION" },
+    { id: "port pylon", label: "Port Pylon", kind: "EXTERNAL STORE" },
+    { id: "starboard pylon", label: "Starboard Pylon", kind: "EXTERNAL STORE" },
+    { id: "port external store", label: "Port External Store", kind: "MISSION EQUIPMENT" },
+    { id: "starboard external store", label: "Starboard External Store", kind: "MISSION EQUIPMENT" },
   ],
   uav: [
-    { id: "uav-fuselage", label: "Central Fuselage", kind: "PRIMARY STRUCTURE" },
-    { id: "gimbal-optical", label: "EO / IR Gimbal", kind: "SENSOR" },
-    { id: "wing-left", label: "Port Wing", kind: "LIFT SURFACE" },
-    { id: "wing-right", label: "Starboard Wing", kind: "LIFT SURFACE" },
+    { id: "UAV central fuselage", label: "Central Fuselage", kind: "PRIMARY STRUCTURE" },
+    { id: "gimbal optical sensor", label: "EO / IR Gimbal", kind: "SENSOR" },
   ],
   vessel: [
-    { id: "ship-hull", label: "Hull Assembly", kind: "PRIMARY STRUCTURE" },
-    { id: "main-deck", label: "Main Deck", kind: "DECK SYSTEM" },
-    { id: "command-bridge", label: "Command Bridge", kind: "SUPERSTRUCTURE" },
-    { id: "sensor-mast", label: "Sensor Mast", kind: "SENSOR SYSTEM" },
-    { id: "aft-hangar", label: "Aft Hangar", kind: "AVIATION SUPPORT" },
+    { id: "ship hull", label: "Hull Assembly", kind: "PRIMARY STRUCTURE" },
+    { id: "main deck", label: "Main Deck", kind: "DECK SYSTEM" },
+    { id: "bow deck", label: "Bow Deck", kind: "DECK SYSTEM" },
+    { id: "VLS_Array", label: "VLS Array", kind: "MISSION EQUIPMENT" },
+    { id: "Deck_Gun", label: "Deck Gun", kind: "MISSION EQUIPMENT" },
+    { id: "command bridge", label: "Command Bridge", kind: "SUPERSTRUCTURE" },
+    { id: "bridge glazing", label: "Bridge Glazing", kind: "SUPERSTRUCTURE" },
+    { id: "aft hangar", label: "Aft Hangar", kind: "AVIATION SUPPORT" },
+    { id: "sensor mast", label: "Sensor Mast", kind: "SENSOR SYSTEM" },
   ],
   usv: [
-    { id: "usv-hull", label: "Hull Assembly", kind: "PRIMARY STRUCTURE" },
-    { id: "main-deck", label: "Main Deck", kind: "DECK SYSTEM" },
-    { id: "autonomy-module", label: "Autonomy Module", kind: "MISSION SYSTEM" },
-    { id: "sensor-mast", label: "Sensor Mast", kind: "SENSOR SYSTEM" },
+    { id: "USV hull", label: "Hull Assembly", kind: "PRIMARY STRUCTURE" },
+    { id: "main deck", label: "Main Deck", kind: "DECK SYSTEM" },
+    { id: "bow deck", label: "Bow Deck", kind: "DECK SYSTEM" },
+    { id: "autonomy module", label: "Autonomy Module", kind: "MISSION SYSTEM" },
+    { id: "sensor mast", label: "Sensor Mast", kind: "SENSOR SYSTEM" },
   ],
 };
 
@@ -56,7 +62,7 @@ export default function AssemblyTree() {
   return (
     <div>
       <div
-        className="tree-node selected"
+        className={`tree-node ${selectedPart === null ? "selected" : ""}`}
         style={{ marginBottom: 4, fontWeight: 500 }}
         onClick={() => setSelectedPart(null)}
       >

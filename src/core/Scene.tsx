@@ -106,11 +106,31 @@ function Wake({ active }: { active: boolean }) {
 
 function Lighting({ night }: { night: boolean }) {
   return <>
-    <ambientLight intensity={night ? .22 : .38} />
-    <hemisphereLight args={["#b9d7e4", "#172631", night ? .5 : .82]} />
-    <directionalLight position={[18, 24, -16]} intensity={night ? 2 : 3.4} color="#d9eaf2" castShadow shadow-mapSize={[2048, 2048]} shadow-camera-near={1} shadow-camera-far={90} shadow-camera-left={-28} shadow-camera-right={28} shadow-camera-top={28} shadow-camera-bottom={-28} shadow-bias={-.00012} />
-    <directionalLight position={[-12, 7, 12]} intensity={1.05} color="#35c7df" />
-    <pointLight position={[10, 4, 8]} intensity={night ? .32 : .52} color="#d28c5c" />
+    {/* Key light — primary directional with controlled soft shadows */}
+    <directionalLight
+      position={[14, 22, -12]}
+      intensity={night ? 1.85 : 2.9}
+      color="#e8f2f7"
+      castShadow
+      shadow-mapSize={[2048, 2048]}
+      shadow-camera-near={2}
+      shadow-camera-far={80}
+      shadow-camera-left={-22}
+      shadow-camera-right={22}
+      shadow-camera-top={22}
+      shadow-camera-bottom={-22}
+      shadow-bias={-0.00015}
+      shadow-normalBias={0.02}
+    />
+    {/* Fill light — cooler, lower intensity for soft fill */}
+    <directionalLight position={[-16, 10, 14]} intensity={night ? 0.55 : 0.95} color="#7ec8d8" />
+    {/* Rim / back light for silhouette separation */}
+    <directionalLight position={[4, 6, 18]} intensity={night ? 0.4 : 0.7} color="#a8d4e0" />
+    {/* Ambient + hemisphere for base illumination */}
+    <ambientLight intensity={night ? 0.18 : 0.32} />
+    <hemisphereLight args={[night ? "#6a9aab" : "#c5dde8", night ? "#0c1822" : "#1a2e3a", night ? 0.45 : 0.7]} />
+    {/* Subtle warm accent for material response */}
+    <pointLight position={[8, 3, 6]} intensity={night ? 0.22 : 0.38} color="#d4a06a" distance={40} decay={2} />
   </>;
 }
 
