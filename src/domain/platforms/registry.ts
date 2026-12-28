@@ -132,7 +132,7 @@ export const PLATFORM_REGISTRY: readonly PlatformDefinition[] = [
       component("nv-mast", "Sensor mast", "integrated sensor mast", "sensor"),
       component("nv-radar", "Radar array placeholder", "sensor array", "sensor", "nv-mast"),
     ],
-    sensors: [sensor("nv-surface-sensor-01", "nv-radar", "navigation", [0, 3.72, -1.6])],
+    sensors: [sensor("nv-surface-sensor-01", "nv-radar", "navigation", [0, 4.3, -2.5])],
     metadata: {
       description: "Original illustrative maritime vessel demonstrator.",
       fidelity: "conceptual",
