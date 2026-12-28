@@ -9,14 +9,14 @@
 - The Explainability visualization layer is available as a foundation capability.
 - The 3D viewport can disclose the selected platform's registered identity, model fidelity, model format, coordinate frame, provenance origin, schema version, sensor count, and count of sensors with an explicitly declared FOV.
 - Sensor FOV contract now requires explicit horizontal/vertical full angles in degrees, maximum range in metres, a non-zero sensor-local boresight axis, and explicit `sensor-local` frame semantics.
-- The platform validator rejects invalid angles, non-finite or zero boresight vectors, non-positive ranges and unknown coordinate-frame declarations.
+- The platform validator rejects invalid angles, non-finite or zero boresight vectors, non-positive ranges and unknown coordinate-frame declarations. A 3D label discloses the FOV provenance origin.
 - A deterministic 3D frustum volume is rendered only for a sensor carrying that validated FOV definition. It uses the sensor's declared Euler XYZ-radian or XYZW quaternion orientation; sensors without FOV remain markers only.
 - The existing 10-platform registry and rendering pipeline remain the source of platform metadata.
 
 ## Explicit limits
 
 - Catalog geometry remains conceptual or reference-inspired as declared by each platform; this overlay does not upgrade model fidelity.
-- Existing sensor entries do not currently provide validated FOV definitions. The overlay therefore reports the declared count and does not fabricate a coverage volume.
+- The UAV-02 catalog includes exactly one illustrative FOV fixture (48° × 32°, 40 m) so the frustum can be exercised in the 3D workspace. Its provenance label explicitly marks it illustrative; it is not an OEM sensor specification, calibrated range, or measured coverage. Other sensor entries remain marker-only.
 - A versioned `scientific-field.v1` import contract and validator now cover mesh association, vertex/cell cardinality, scalar/vector3 component counts, units, coordinate frame, solver metadata, source file, SHA-256 checksum and provenance.
 - The Physics & Engineering layer remains planned. There is not yet a file parser, FEA/CFD importer UI, or scalar-field renderer; a valid metadata contract is not a claim that engineering results have been imported or rendered.
 - No real sensor feed, navigation feed, or operational telemetry adapter is introduced here.
