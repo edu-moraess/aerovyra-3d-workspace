@@ -161,3 +161,20 @@
  .orient{top:146px;right:7px}
 }
 @media(max-width:380px){.domain-tabs button{padding:0 3px;font-size:5px}.brand small{display:none}.viewmode-bar button{padding:0 4px}.camera-dock button{min-width:29px;padding:0 3px;font-size:6px}.telemetry-dock{bottom:48px}.metric strong{font-size:13px}}
+
+.assembly-tree{margin:14px 8px 8px;padding:0 0 8px;border:1px solid #203c4b;border-radius:4px;background:rgba(8,19,28,.45)}
+.assembly-heading{width:100%;height:36px;display:flex;align-items:center;justify-content:space-between;padding:0 9px;background:transparent;border:0;border-bottom:1px solid #203c4b;color:#8fbcc8;font:8px 'DM Mono';letter-spacing:.7px}
+.assembly-heading span{display:flex;align-items:center;gap:7px}
+.assembly-items{padding:5px 7px 0}
+.assembly-root{display:flex;align-items:center;gap:7px;padding:7px 4px;color:#b7d6de}
+.assembly-root b{font:9px 'DM Mono'}.assembly-root small{margin-left:auto;color:#597988;font:6px 'DM Mono'}
+.assembly-part{width:100%;display:flex;align-items:center;gap:8px;min-height:33px;padding:5px 4px;background:transparent;border:0;border-radius:3px;text-align:left}
+.assembly-part:hover,.assembly-part.selected{background:#12313d}
+.tree-branch{width:11px;height:12px;flex:0 0 11px;margin-left:4px;border-left:1px solid #315568;border-bottom:1px solid #315568}
+.tree-part-copy{display:flex;flex:1;flex-direction:column;gap:2px}
+.tree-part-copy b{color:#a9c0c9;font-size:8px;font-weight:500}
+.tree-part-copy small{color:#5e7e8d;font:6px 'DM Mono';letter-spacing:.4px}
+.assembly-part.selected .tree-part-copy b{color:#baf4fb}
+.assembly-part>i{width:5px;height:5px;border-radius:50%;background:#3c6575}
+.assembly-part.selected>i{background:var(--av-cyan);box-shadow:0 0 8px #22d3ee}
+@media(max-width:650px){.assembly-tree{margin:12px 0}.assembly-part{min-height:40px}.assembly-part b{font-size:9px}}
