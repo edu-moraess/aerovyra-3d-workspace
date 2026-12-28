@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Activity,
   Box,
@@ -66,8 +66,8 @@ const platforms: {
     domainLabel: "USV",
     domain: "maritime",
   },
-  { id: "gripen-e", code: "GRIPEN-E", name: "Saab JAS 39E Gripen", desc: "Reference-inspired multirole fighter", icon: Plane, domainLabel: "AIR", domain: "aerial" },
-  { id: "f35a", code: "F-35A", name: "Lockheed Martin F-35A", desc: "Reference-inspired stealth fighter", icon: Plane, domainLabel: "AIR", domain: "aerial" },
+  { id: "gripen-e", code: "GRIPEN-E", name: "Delta-wing multirole fighter", desc: "Reference-inspired concept configuration", icon: Plane, domainLabel: "AIR", domain: "aerial" },
+  { id: "f35a", code: "F-35A", name: "Low-observable multirole fighter", desc: "Reference-inspired concept configuration", icon: Plane, domainLabel: "AIR", domain: "aerial" },
   { id: "mq9b", code: "MQ-9B", name: "General Atomics MQ-9B", desc: "Reference-inspired MALE UAV", icon: ScanEye, domainLabel: "UAS", domain: "aerial" },
   { id: "quad-uav", code: "QUAD-UAV", name: "Reconnaissance Quadrotor", desc: "Reference-inspired multirotor UAV", icon: ScanEye, domainLabel: "UAS", domain: "aerial" },
   { id: "frigate", code: "FRIGATE-01", name: "Multi-role Frigate", desc: "Reference-inspired naval combatant", icon: Ship, domainLabel: "MARITIME", domain: "maritime" },
@@ -83,6 +83,10 @@ const domainOptions: { id: Domain; label: string }[] = [
 export default function App() {
   const [fps, setFps] = useState(0);
   const [dockTab, setDockTab] = useState<"telemetry" | "timeline" | "diagnostics">("telemetry");
+  const [mobilePanel, setMobilePanel] = useState<"registry" | "inspector" | null>(null);
+  const [registryFilter, setRegistryFilter] = useState<"all" | "aerial" | "maritime">("all");
+  const fpsFrames = useRef<number[]>([]);
+  const lastFpsUpdate = useRef(0);
 
   const platform = useWorkspaceStore((s) => s.platform);
   const domain = useWorkspaceStore((s) => s.domain);
@@ -106,9 +110,9 @@ export default function App() {
   const setTimeScale = useWorkspaceStore((s) => s.setTimeScale);
 
   const asset = platforms.find((p) => p.id === platform)!;
-  const visiblePlatforms = domain === "model"
+  const visiblePlatforms = registryFilter === "all"
     ? platforms
-    : platforms.filter((item) => item.domain === domain);
+    : platforms.filter((item) => item.domain === registryFilter);
   const handleDomainChange = (nextDomain: Domain) => {
     setDomain(nextDomain);
     if (nextDomain === "model") return;
@@ -122,17 +126,20 @@ export default function App() {
   };
   const isMaritime = ["vessel", "usv", "frigate", "patrol-vessel"].includes(platform);
 
-  // FPS monitor
+  // Five-second rolling FPS average, sampled twice per second.
   useEffect(() => {
-    let start = performance.now();
-    let frames = 0;
     let frameId = 0;
     const measure = (now: number) => {
-      frames += 1;
-      if (now - start > 1000) {
-        setFps(Math.round((frames * 1000) / (now - start)));
-        frames = 0;
-        start = now;
+      fpsFrames.current.push(now);
+      const cutoff = now - 5000;
+      while (fpsFrames.current.length > 1 && fpsFrames.current[0] < cutoff) {
+        fpsFrames.current.shift();
+      }
+      if (now - lastFpsUpdate.current >= 500) {
+        const samples = fpsFrames.current;
+        const elapsed = samples.length > 1 ? samples[samples.length - 1] - samples[0] : 0;
+        setFps(elapsed > 0 ? Math.round(((samples.length - 1) * 1000) / elapsed) : 0);
+        lastFpsUpdate.current = now;
       }
       frameId = requestAnimationFrame(measure);
     };
@@ -210,12 +217,24 @@ export default function App() {
       {/* ========== WORKSPACE ========== */}
       <div className="workspace">
         {/* LEFT NAVIGATION */}
-        <aside className="left-nav">
+        <aside className={`left-nav ${mobilePanel === "registry" ? "drawer-open" : ""}`} aria-label="Platform registry and assembly hierarchy">
           <div className="nav-section" style={{ flex: "0 0 auto" }}>
             <div className="nav-section-header">
               <span>
                 <Layers3 size={12} /> Platform Registry
               </span>
+            </div>
+            <div className="registry-domain-filter" aria-label="Filter platforms by domain">
+              {domainOptions.map((option) => (
+                <button
+                  key={option.id}
+                  className={domain === option.id ? "active" : ""}
+                  aria-pressed={domain === option.id}
+                  onClick={() => handleDomainChange(option.id)}
+                >
+                  {option.id === "model" ? "ALL" : option.label}
+                </button>
+              ))}
             </div>
             <div className="platform-list">
               {visiblePlatforms.map((p) => {
@@ -224,7 +243,7 @@ export default function App() {
                   <button
                     key={p.id}
                     className={`platform-item ${platform === p.id ? "active" : ""}`}
-                    onClick={() => setPlatform(p.id)}
+                    onClick={() => { setPlatform(p.id); setMobilePanel(null); }}
                   >
                     <div className="platform-icon">
                       <Icon size={15} strokeWidth={1.6} />
@@ -326,7 +345,7 @@ export default function App() {
         </main>
 
         {/* RIGHT INSPECTOR */}
-        <aside className="right-inspector">
+        <aside className={`right-inspector ${mobilePanel === "inspector" ? "drawer-open" : ""}`} aria-label="Component inspector">
           <div className="inspector-header">
             <span>Inspector</span>
             {selectedPart && (
@@ -397,6 +416,38 @@ export default function App() {
             )}
           </div>
         </aside>
+
+        {mobilePanel && (
+          <button
+            className="drawer-backdrop"
+            aria-label="Close panel"
+            onClick={() => setMobilePanel(null)}
+          />
+        )}
+
+        <nav className="mobile-workbench-nav" aria-label="Mobile workspace navigation">
+          <button
+            className={mobilePanel === "registry" ? "active" : ""}
+            aria-pressed={mobilePanel === "registry"}
+            onClick={() => setMobilePanel(mobilePanel === "registry" ? null : "registry")}
+          >
+            <Layers3 size={15} /> <span>Registry</span>
+          </button>
+          <button
+            className={!mobilePanel ? "active" : ""}
+            aria-pressed={!mobilePanel}
+            onClick={() => setMobilePanel(null)}
+          >
+            <Box size={15} /> <span>Viewport</span>
+          </button>
+          <button
+            className={mobilePanel === "inspector" ? "active" : ""}
+            aria-pressed={mobilePanel === "inspector"}
+            onClick={() => setMobilePanel(mobilePanel === "inspector" ? null : "inspector")}
+          >
+            <Eye size={15} /> <span>Inspector</span>
+          </button>
+        </nav>
 
         {/* BOTTOM ENGINEERING DOCK */}
         <div className="bottom-dock">
