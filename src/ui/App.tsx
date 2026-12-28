@@ -82,12 +82,10 @@ const domainOptions: { id: Domain; label: string }[] = [
 ];
 
 export default function App() {
-  const [fps, setFps] = useState(0);
+  const [fps, setFps] = useState<number | null>(null);
   const [dockTab, setDockTab] = useState<"telemetry" | "timeline" | "diagnostics">("telemetry");
   const [mobilePanel, setMobilePanel] = useState<"registry" | "inspector" | null>(null);
   const [registryFilter, setRegistryFilter] = useState<"all" | "aerial" | "maritime">("all");
-  const fpsFrames = useRef<number[]>([]);
-  const lastFpsUpdate = useRef(0);
 
   const platform = useWorkspaceStore((s) => s.platform);
   const domain = useWorkspaceStore((s) => s.domain);
@@ -175,25 +173,13 @@ export default function App() {
     }
   }, [timelinePlaying, timelineSamples.length, displayedTimelineIndex]);
 
-  // Five-second rolling FPS average, sampled twice per second.
   useEffect(() => {
-    let frameId = 0;
-    const measure = (now: number) => {
-      fpsFrames.current.push(now);
-      const cutoff = now - 5000;
-      while (fpsFrames.current.length > 1 && fpsFrames.current[0] < cutoff) {
-        fpsFrames.current.shift();
-      }
-      if (now - lastFpsUpdate.current >= 500) {
-        const samples = fpsFrames.current;
-        const elapsed = samples.length > 1 ? samples[samples.length - 1] - samples[0] : 0;
-        setFps(elapsed > 0 ? Math.round(((samples.length - 1) * 1000) / elapsed) : 0);
-        lastFpsUpdate.current = now;
-      }
-      frameId = requestAnimationFrame(measure);
+    const handleRenderFps = (event: Event) => {
+      const value = (event as CustomEvent<number>).detail;
+      setFps(Number.isFinite(value) && value > 0 ? value : null);
     };
-    frameId = requestAnimationFrame(measure);
-    return () => cancelAnimationFrame(frameId);
+    window.addEventListener("aerovyra:render-fps", handleRenderFps);
+    return () => window.removeEventListener("aerovyra:render-fps", handleRenderFps);
   }, []);
 
   const cameraPresets = [
@@ -362,7 +348,7 @@ export default function App() {
             {/* Status strip */}
             <div className="viewport-status">
               <span>
-                <strong>{fps}</strong> FPS
+                <strong>{!simulation ? "IDLE" : simulationState.paused ? "PAUSED" : fps === null ? "—" : fps}</strong>{simulation && !simulationState.paused && fps !== null ? " FPS" : ""}
               </span>
               <span className="sep" />
               <span>
@@ -625,7 +611,7 @@ export default function App() {
                     <strong>
                       {isMaritime
                         ? simulationState.speed.toFixed(0)
-                        : simulationState.altitude.toLocaleString("en-US")}
+                        : Math.round(simulationState.altitude).toLocaleString("en-US")}
                     </strong>
                     <em>{isMaritime ? "kt" : "m"}</em>
                   </div>
@@ -800,7 +786,7 @@ export default function App() {
                 </div>
                 <div className="prop-row">
                   <span className="prop-label">Frame budget</span>
-                  <span className="prop-value mono">{fps > 0 ? `${(1000 / fps).toFixed(1)} ms` : "—"}</span>
+                  <span className="prop-value mono">{fps !== null && fps > 0 ? `${(1000 / fps).toFixed(1)} ms` : "—"}</span>
                 </div>
                 <div className="prop-row">
                   <span className="prop-label">Data origin</span>
