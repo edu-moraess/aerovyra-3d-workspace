@@ -285,9 +285,14 @@ function SensorFovVolume({ sensor }: { sensor: SensorDefinition }) {
   const geometry = useMemo(() => buildSensorFovGeometry(sensor), [sensor]);
   useEffect(() => () => geometry?.dispose(), [geometry]);
   if (!geometry) return null;
-  return <mesh geometry={geometry} renderOrder={3}>
-    <meshBasicMaterial color="#22d3ee" transparent opacity={0.13} side={THREE.DoubleSide} depthWrite={false} />
-  </mesh>;
+  return <>
+    <mesh geometry={geometry} renderOrder={3}>
+      <meshBasicMaterial color="#22d3ee" transparent opacity={0.13} side={THREE.DoubleSide} depthWrite={false} />
+    </mesh>
+    <Html position={[0, 0.2, -1]} center distanceFactor={16} style={{ pointerEvents: "none" }}>
+      <span className="scene-callout">FOV · {sensor.provenance.origin.toUpperCase()}</span>
+    </Html>
+  </>;
 }
 
 function World({ onSelect }: { onSelect: (name: string) => void }) {
