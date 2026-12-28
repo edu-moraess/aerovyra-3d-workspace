@@ -64,6 +64,9 @@ export default function App() {
   const night = useWorkspaceStore((s) => s.night);
   const setNight = useWorkspaceStore((s) => s.setNight);
   const asset = assets.find((item) => item.id === platform)!;
+  const systemId = domain === "model" ? "FIGHTER-001" : asset.code;
+  const systemName = domain === "model" ? "Fighter CAD Assembly" : asset.name;
+  const systemDomain = domain === "model" ? "MODEL SPACE" : asset.domain;
 
   useEffect(() => {
     let start = performance.now();
@@ -173,21 +176,21 @@ export default function App() {
           </div>
           <div className="viewport">
             <Scene onSelect={(part) => { setSelected(part); setSelectedPart(part); }} />
-            <div className="hud"><b>{domain === "model" ? "MODEL SPACE" : asset.domain}</b><strong>{domain === "model" ? "FIGHTER-001" : asset.name}</strong><small>{asset.desc}</small></div>
+            <div className="hud"><b>{systemDomain}</b><strong>{systemName}</strong><small>{asset.desc}</small></div>
 
             <LayerManager />
             <EngineeringWorkbench />
 
           </div>
-          <div className="status"><span>● SCENE GRAPH ACTIVE</span><span>{asset.code} · {asset.domain}</span><span>METERS</span><span>{fps} FPS</span></div>
+          <div className="status"><span>● SCENE GRAPH ACTIVE</span><span>{systemId} · {systemDomain}</span><span>METERS</span><span>{fps} FPS</span></div>
         </section>
 
         <aside className="panel inspector">
           <div className="paneltitle"><span><SlidersHorizontal size={14} /> SYSTEM INSPECTOR</span><small>LIVE</small></div>
-          <div className="profile"><Box size={22} /><span><b>{asset.code}</b><small>{asset.name}</small></span></div>
+          <div className="profile"><Box size={22} /><span><b>{systemId}</b><small>{systemName}</small></span></div>
           <label>SELECTED COMPONENT</label><p className="selected">{selectedPart ?? selected}</p>
           <label>PLATFORM PROFILE</label>
-          <p className="prop">DOMAIN <b>{asset.domain}</b></p>
+          <p className="prop">DOMAIN <b>{systemDomain}</b></p>
           <p className="prop">RENDER <b>{viewMode.toUpperCase()}</b></p>
           <p className="prop">CAMERA <b>{camera.toUpperCase()}</b></p>
           <p className="prop">SIMULATION <b>{simulation ? "RUNNING" : "STANDBY"}</b></p>
