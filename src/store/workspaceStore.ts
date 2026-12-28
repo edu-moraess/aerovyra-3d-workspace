@@ -4,7 +4,7 @@ export type View = "iso" | "top" | "bottom" | "front" | "back" | "left" | "right
 export type CameraMode = "perspective" | "orthographic";
 export type DisplayMode = "solid" | "wireframe";
 export type ViewMode = "shaded" | "wireframe" | "xray" | "blueprint";
-export type Platform = "aircraft" | "vessel" | "uav" | "usv";
+export type Platform = "aircraft" | "vessel" | "uav" | "usv" | "gripen-e" | "f35a" | "mq9b" | "quad-uav" | "frigate" | "patrol-vessel";
 export type Domain = "aerial" | "maritime" | "model";
 export type OverlayId = "dimensions" | "thrustVector" | "sensorCone" | "grid" | "radar" | "exploded" | "crossSection";
 
@@ -56,7 +56,7 @@ const initialOverlays: Record<OverlayId, boolean> = {
   radar: false, exploded: false, crossSection: false,
 };
 const domainFor = (platform: Platform): Domain =>
-  platform === "vessel" || platform === "usv" ? "maritime" : "aerial";
+  platform === "vessel" || platform === "usv" || platform === "frigate" || platform === "patrol-vessel" ? "maritime" : "aerial";
 
 export const useWorkspaceStore = create<State>((set) => ({
   view: "iso",
