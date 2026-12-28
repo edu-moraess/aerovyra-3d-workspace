@@ -1,0 +1,1 @@
+export type Vec3=Readonly<{x:number;y:number;z:number}>;export function distance3D(a:Vec3,b:Vec3):number{return Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)}
