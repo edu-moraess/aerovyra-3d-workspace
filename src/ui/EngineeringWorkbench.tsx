@@ -71,7 +71,7 @@ export default function EngineeringWorkbench() {
       <button className={overlayOpen ? "active" : ""} onClick={() => setOverlayOpen((open) => !open)} aria-expanded={overlayOpen}><SlidersHorizontal size={13} /> OVERLAYS <ChevronDown size={12} /></button>
       {overlayOpen && <div className="overlay-menu">
         <div className="overlay-menu-title">ENGINEERING OVERLAYS <small>VISUAL LAYERS</small></div>
-        {overlayItems.map((item) => <button key={item.id} className="overlay-option" onClick={() => toggleOverlay(item.id)}><span className={overlays[item.id] ? "check checked" : "check"}>{overlays[item.id] ? "✓" : ""}</span><span><b>{item.label}</b><small>{item.description}</small></span></button>)}
+        {overlayItems.map((item) => <button key={item.id} className="overlay-option" onClick={() => { toggleOverlay(item.id); if (item.id === "exploded" && overlays.exploded) setExploded(0); }}><span className={overlays[item.id] ? "check checked" : "check"}>{overlays[item.id] ? "✓" : ""}</span><span><b>{item.label}</b><small>{item.description}</small></span></button>)}
         {overlays.exploded && <label className="exploded-control">ASSEMBLY SEPARATION <b>{exploded}%</b><input type="range" min="0" max="100" value={exploded} onChange={(event) => setExploded(Number(event.target.value))} /></label>}
       </div>}
     </div>
