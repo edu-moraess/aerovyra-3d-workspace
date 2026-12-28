@@ -1,0 +1,1 @@
+import{describe,it,expect}from'vitest';import{distance3D}from'../src/core/measurement';describe('distance3D',()=>{it('calcula distância euclidiana em metros',()=>{expect(distance3D({x:0,y:0,z:0},{x:3,y:4,z:0})).toBe(5)})});
