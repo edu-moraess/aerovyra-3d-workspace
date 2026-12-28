@@ -163,16 +163,16 @@ function SensorSweep({ maritime }: { maritime: boolean }) {
 function EngineeringOverlays({ maritime }: { maritime: boolean }) {
   const overlays = useWorkspaceStore((s) => s.overlays);
   const exploded = useWorkspaceStore((s) => s.exploded);
-  const length = maritime ? 34 : 13.2;
-  const width = maritime ? 7.6 : 12.5;
+  const length = maritime ? 19.1 : 12.5;
+  const width = maritime ? 4.1 : 12.5;
   return <group name="engineering-overlays">
     {overlays.thrustVector && !maritime && <group><Line points={[[0, -.1, 5.7], [0, -.1, 10.2]]} color="#22d3ee" lineWidth={2} /><Html position={[0, .2, 10.5]} center distanceFactor={18}><span className="scene-callout">THRUST VECTOR · ILLUSTRATIVE</span></Html></group>}
     {(overlays.sensorCone || overlays.radar) && <SensorSweep maritime={maritime} />}
     {overlays.dimensions && <group>
       <Line points={[[-width / 2, -1.1, -length / 2], [width / 2, -1.1, -length / 2]]} color="#22d3ee" lineWidth={1} dashed dashSize={.22} gapSize={.12} />
       <Line points={[[width / 2 + .6, -1.1, -length / 2], [width / 2 + .6, -1.1, length / 2]]} color="#22d3ee" lineWidth={1} dashed dashSize={.22} gapSize={.12} />
-      <Html position={[0, -.9, -length / 2 - .7]} center distanceFactor={18}><span className="scene-callout">{maritime ? "BEAM 7.6 m" : "WINGSPAN 12.5 m"}</span></Html>
-      <Html position={[width / 2 + 1, -.8, 0]} center distanceFactor={18}><span className="scene-callout">{maritime ? "LENGTH 34.0 m" : "LENGTH 13.2 m"}</span></Html>
+      <Html position={[0, -.9, -length / 2 - .7]} center distanceFactor={18}><span className="scene-callout">{maritime ? "BEAM 4.1 m" : "WINGSPAN 12.5 m"}</span></Html>
+      <Html position={[width / 2 + 1, -.8, 0]} center distanceFactor={18}><span className="scene-callout">{maritime ? "LENGTH 19.1 m" : "LENGTH 12.5 m"}</span></Html>
     </group>}
     {overlays.exploded && exploded > 0 && <Html position={[0, 4 + exploded * .035, 0]} center distanceFactor={20}><span className="scene-callout">ASSEMBLY SEPARATION · {exploded}%</span></Html>}
     {overlays.crossSection && <mesh rotation={[0, Math.PI / 2, 0]}><planeGeometry args={[30, 30]} /><meshBasicMaterial color="#22d3ee" transparent opacity={.08} side={THREE.DoubleSide} /></mesh>}
