@@ -1374,3 +1374,283 @@ input, select {
   clip: rect(0, 0, 0, 0);
   border: 0;
 }
+
+
+/* ---------- MULTI-DOMAIN RADAR SCOPE ---------- */
+.bottom-dock:has(.radar-workspace) {
+  max-height: min(54vh, 440px);
+}
+.dock-content:has(.radar-workspace) {
+  overflow: auto;
+  padding: 8px 12px;
+}
+.radar-workspace {
+  display: grid;
+  grid-template-columns: minmax(220px, 1fr) minmax(190px, 270px);
+  gap: 16px;
+  min-height: 0;
+  height: 100%;
+  color: #b9d9ca;
+  font-family: var(--font-mono);
+}
+.radar-screen-wrap {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: #07120f;
+  border: 1px solid #244b3d;
+  border-radius: 4px;
+  padding: 8px 12px 5px;
+}
+.radar-screen-heading,.radar-footline {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  gap: 10px;
+  color: #8cb7a1;
+  font-size: 9px;
+  letter-spacing: .08em;
+}
+.radar-screen-heading { padding: 0 3px 4px; }
+.radar-live-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #65e7a4;
+  box-shadow: 0 0 8px #65e7a4;
+  margin-right: 5px;
+}
+.radar-screen {
+  display: block;
+  width: min(100%, 310px);
+  max-height: 310px;
+  aspect-ratio: 1;
+  overflow: visible;
+}
+.radar-sweep {
+  transform-origin: 210px 210px;
+  animation: radar-rotation 6s linear infinite;
+}
+@keyframes radar-rotation { to { transform: rotate(360deg); } }
+.radar-contact { cursor: pointer; outline: none; }
+.radar-contact:focus circle:first-child { stroke: #fff; stroke-width: 2; }
+.radar-footline { padding: 3px 3px 0; font-size: 8px; }
+.radar-side-panel {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 5px 2px;
+}
+.radar-scenario-label {
+  color: #739b87;
+  font-size: 8px;
+  letter-spacing: .12em;
+}
+.radar-scenario-buttons { display: flex; gap: 4px; flex-wrap: wrap; }
+.radar-scenario-buttons button {
+  border: 1px solid #294d40;
+  border-radius: 3px;
+  padding: 5px 7px;
+  color: #8fb9a3;
+  font: 9px var(--font-mono);
+  background: #0b1b15;
+}
+.radar-scenario-buttons button.active {
+  border-color: #62d99d;
+  color: #aaffd0;
+  background: #123326;
+}
+.radar-scenario-title { color: #d2f1df; font-size: 11px; letter-spacing: .06em; }
+.radar-scenario-subtitle { margin: -4px 0 0; color: #729381; font-size: 9px; line-height: 1.4; }
+.radar-stat-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 5px; }
+.radar-stat-grid div { padding: 6px; border: 1px solid #1e4034; background: #0a1913; }
+.radar-stat-grid small,.radar-stat-grid strong { display: block; }
+.radar-stat-grid small { color: #739b87; font-size: 7px; }
+.radar-stat-grid strong { margin-top: 3px; color: #c3f2d8; font-size: 12px; }
+.radar-contact-list { display: flex; flex-direction: column; gap: 3px; min-height: 0; overflow: auto; }
+.radar-contact-list > div { margin-bottom: 2px; }
+.radar-contact-list button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  padding: 4px 6px;
+  color: #a8cdb9;
+  text-align: left;
+  background: transparent;
+  border: 1px solid transparent;
+  font: 9px var(--font-mono);
+}
+.radar-contact-list button.selected { border-color: #39795c; background: #10271d; }
+.radar-contact-list button small { margin-left: auto; color: #739b87; font-size: 7px; }
+.radar-key { width: 6px; height: 6px; border-radius: 50%; background: #7dffbd; box-shadow: 0 0 5px #7dffbd; }
+.radar-key.unknown { background: #f4c66a; box-shadow: 0 0 5px #f4c66a; }
+.radar-data-note { margin-top: auto; padding-top: 5px; border-top: 1px solid #1e4034; color: #c5a96c; font-size: 8px; line-height: 1.4; }
+@media (max-width: 767px) {
+  .bottom-dock:has(.radar-workspace) { max-height: min(58vh, 460px); }
+  .radar-workspace { grid-template-columns: minmax(0, 1fr) minmax(130px, 42%); gap: 7px; }
+  .radar-screen-wrap { padding: 5px 5px 4px; }
+  .radar-screen { width: min(100%, 260px); max-height: 260px; }
+  .radar-screen-heading { font-size: 7px; }
+  .radar-footline { font-size: 6px; }
+  .radar-side-panel { gap: 6px; padding: 2px 0; }
+  .radar-scenario-buttons { gap: 3px; }
+  .radar-scenario-buttons button { padding: 4px 5px; font-size: 7px; }
+  .radar-scenario-title { font-size: 9px; }
+  .radar-scenario-subtitle { font-size: 8px; }
+  .radar-stat-grid { gap: 3px; }
+  .radar-stat-grid div { padding: 4px; }
+  .radar-stat-grid small { font-size: 6px; }
+  .radar-stat-grid strong { font-size: 10px; }
+  .radar-contact-list button { padding: 4px 2px; font-size: 8px; gap: 4px; }
+  .radar-contact-list button small { font-size: 6px; }
+  .radar-data-note { font-size: 7px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .radar-sweep { animation: none; }
+}
+
+
+/* ---------- SCIENTIFIC FIELD IMPORT / VISUALIZATION ---------- */
+.bottom-dock:has(.scientific-field-panel) {
+  max-height: min(42vh, 340px);
+}
+.dock-content:has(.scientific-field-panel) {
+  overflow: auto;
+  padding: 9px 12px;
+}
+.scientific-field-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 9px;
+}
+.scientific-field-import {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.scientific-field-import strong,
+.scientific-field-import small {
+  display: block;
+}
+.scientific-field-import strong {
+  color: var(--text-primary);
+  letter-spacing: .08em;
+  font-size: 10px;
+}
+.scientific-field-import small {
+  margin-top: 3px;
+  color: var(--text-tertiary);
+  font-size: 8px;
+}
+.scientific-field-upload {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 28px;
+  padding: 0 11px;
+  border: 1px solid var(--accent, #397b8b);
+  border-radius: 3px;
+  color: var(--text-primary);
+  background: rgba(34, 211, 238, .07);
+  cursor: pointer;
+  font: 9px var(--font-mono);
+  letter-spacing: .06em;
+}
+.scientific-field-upload input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+.scientific-field-details {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+.scientific-field-details > div {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  padding: 6px 8px;
+  border: 1px solid var(--border-subtle, rgba(130, 160, 175, .18));
+  background: rgba(12, 26, 36, .45);
+}
+.scientific-field-details small {
+  color: var(--text-tertiary);
+  font-size: 7px;
+  letter-spacing: .08em;
+}
+.scientific-field-details strong {
+  overflow: hidden;
+  color: var(--text-primary);
+  font-size: 9px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.scientific-field-details p,
+.scientific-field-empty,
+.scientific-field-message,
+.scientific-field-disclaimer {
+  grid-column: 1 / -1;
+  margin: 0;
+  line-height: 1.45;
+}
+.scientific-field-details p { color: var(--text-secondary); }
+.scientific-field-details button {
+  justify-self: start;
+  padding: 4px 8px;
+  border: 1px solid var(--border-subtle, rgba(130, 160, 175, .25));
+  color: var(--text-secondary);
+  background: transparent;
+  font: 8px var(--font-mono);
+}
+.scientific-field-empty { color: var(--text-tertiary); }
+.scientific-field-message { color: #82d9b2; }
+.scientific-field-disclaimer { color: #b99b63; font-size: 8px; }
+@media (max-width: 767px) {
+  .bottom-dock:has(.scientific-field-panel) { max-height: min(48vh, 390px); }
+  .scientific-field-details { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .scientific-field-import strong { font-size: 9px; }
+}
+
+.scientific-field-range {
+  display: flex;
+  align-items: end;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.scientific-field-range label {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  color: var(--text-tertiary);
+  font-size: 7px;
+  letter-spacing: .07em;
+}
+.scientific-field-range input {
+  width: 112px;
+  height: 25px;
+  padding: 0 6px;
+  border: 1px solid var(--border-subtle, rgba(130, 160, 175, .25));
+  border-radius: 2px;
+  color: var(--text-primary);
+  background: rgba(5, 14, 22, .75);
+  font: 9px var(--font-mono);
+}
+.scientific-field-range button {
+  min-height: 25px;
+}

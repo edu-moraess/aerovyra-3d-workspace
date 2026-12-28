@@ -27,15 +27,15 @@ export const VISUALIZATION_LAYERS: readonly VisualizationLayerDefinition[] = [
   {
     id: "physics",
     name: "Physics & Engineering",
-    description: "Engineering properties and imported scientific results with provenance.",
+    description: "Imported vertex scalar/vector fields with units, mesh binding and provenance; cell rendering is not yet enabled.",
     priority: "should-have",
     defaultEnabled: false,
-    availability: "planned",
+    availability: "foundation",
   },
   {
     id: "sensors",
     name: "Sensor Visualization",
-    description: "Sensor identity, status and explicitly illustrative coverage volumes.",
+    description: "Registered sensor nodes and metadata; coverage geometry is shown only when a validated field-of-view definition exists.",
     priority: "should-have",
     defaultEnabled: false,
     availability: "foundation",
@@ -59,9 +59,9 @@ export const VISUALIZATION_LAYERS: readonly VisualizationLayerDefinition[] = [
   {
     id: "explainability",
     name: "Explainability",
-    description: "Semantic callouts, annotations and engineering rationale.",
+    description: "Contextual platform identity, model fidelity, source provenance and explicit data limitations.",
     priority: "must-have",
     defaultEnabled: false,
-    availability: "planned",
+    availability: "foundation",
   },
 ] as const;

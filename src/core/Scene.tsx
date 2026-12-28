@@ -11,6 +11,12 @@ import { VignetteShader } from "three/examples/jsm/shaders/VignetteShader.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import * as THREE from "three";
 import { PlatformModel } from "../models/generators/PlatformModels";
+import type { SensorDefinition } from "../domain/platforms/contracts";
+import { buildSensorFovGeometry } from "../visualization/sensors/sensorFovGeometry";
+import { validateSensorFov } from "../data/validation/platformValidation";
+import { useScientificFieldStore } from "../store/scientificFieldStore";
+import { createScientificFieldColorAttribute, getScalarRange, scalarValues } from "../visualization/scientific/scientificFieldColors";
+import { scientificMeshGeometrySha256 } from "../visualization/scientific/scientificMeshFingerprint";
 import { getWorkspacePlatformDefinition } from "../domain/platforms/workspaceAdapter";
 import { useLayerStore } from "../store/layerStore";
 import { useWorkspaceStore, type Platform, type View } from "../store/workspaceStore";
@@ -279,6 +285,85 @@ function PostProcessing() {
   return null;
 }
 
+function SensorFovVolume({ sensor }: { sensor: SensorDefinition }) {
+  const geometry = useMemo(() => buildSensorFovGeometry(sensor), [sensor]);
+  useEffect(() => () => geometry?.dispose(), [geometry]);
+  if (!geometry) return null;
+  return <>
+    <mesh geometry={geometry} renderOrder={3}>
+      <meshBasicMaterial color="#22d3ee" transparent opacity={0.13} side={THREE.DoubleSide} depthWrite={false} />
+    </mesh>
+    <Html position={[0, 0.2, -1]} center distanceFactor={16} style={{ pointerEvents: "none" }}>
+      <span className="scene-callout">FOV · {sensor.provenance.origin.toUpperCase()}</span>
+    </Html>
+  </>;
+}
+
+function ScientificFieldOverlay() {
+  const dataset = useScientificFieldStore((state) => state.dataset);
+  const displayRange = useScientificFieldStore((state) => state.displayRange);
+  const geometryEnabled = useLayerStore((state) => state.enabled.geometry);
+  const { scene } = useThree();
+  const platform = useWorkspaceStore((state) => state.platform);
+  const values = useMemo(() => dataset ? scalarValues(dataset) : [], [dataset]);
+  const autoRange = useMemo(() => getScalarRange(values), [values]);
+  const effectiveRange = displayRange ?? autoRange;
+  useEffect(() => {
+    if (!dataset || dataset.association !== "vertex" || !dataset.meshGeometrySha256 || !geometryEnabled) return;
+    const expectedMeshGeometrySha256 = dataset.meshGeometrySha256;
+    let cancelled = false;
+    const overlays: THREE.Mesh[] = [];
+    const disposeOverlays = () => {
+      overlays.forEach((overlay) => {
+        overlay.parent?.remove(overlay);
+        overlay.geometry.dispose();
+        const material = overlay.material;
+        if (Array.isArray(material)) material.forEach((item) => item.dispose());
+        else material.dispose();
+      });
+      overlays.length = 0;
+    };
+    const bindWhenGeometryMatches = async () => {
+      const matches: THREE.Mesh[] = [];
+      const assembly = scene.getObjectByName("platform-assembly");
+      assembly?.traverse((object) => {
+        const mesh = object as THREE.Mesh;
+        if (mesh.isMesh && mesh.name === dataset.meshId && mesh.geometry?.getAttribute("position")?.count === dataset.entityCount) matches.push(mesh);
+      });
+      if (matches.length !== 1) return;
+      const target = matches[0];
+      const position = target.geometry.getAttribute("position");
+      const positions: number[] = [];
+      for (let i = 0; i < position.count; i++) positions.push(position.getX(i), position.getY(i), position.getZ(i));
+      const index = target.geometry.getIndex();
+      const indices = index ? Array.from(index.array as ArrayLike<number>) : null;
+      const fingerprint = await scientificMeshGeometrySha256(positions, indices);
+      if (cancelled || fingerprint.toLowerCase() !== expectedMeshGeometrySha256.toLowerCase()) return;
+      const geometry = target.geometry.clone();
+      geometry.setAttribute("color", createScientificFieldColorAttribute(values, effectiveRange));
+      const material = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.78, side: THREE.DoubleSide, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+      const overlay = new THREE.Mesh(geometry, material);
+      overlay.name = "scientific-field-overlay";
+      overlay.renderOrder = 5;
+      overlay.frustumCulled = false;
+      target.add(overlay);
+      overlays.push(overlay);
+    };
+    void bindWhenGeometryMatches().catch(() => undefined);
+    return () => { cancelled = true; disposeOverlays(); };
+  }, [dataset, scene, platform, geometryEnabled, values, effectiveRange]);
+  if (!dataset || dataset.association !== "vertex" || !geometryEnabled) return null;
+  return <Html position={[0, 5.8, 0]} center distanceFactor={22} style={{ pointerEvents: "none" }}>
+    <div className="scene-callout">
+      <strong>{dataset.fieldName.toUpperCase()} · {dataset.unit}</strong><br />
+      {dataset.valueType === "vector3" ? "VECTOR MAGNITUDE" : "SCALAR FIELD"} · {dataset.provenance.origin.toUpperCase()}<br />
+      RANGE: {effectiveRange.min.toPrecision(4)} — {effectiveRange.max.toPrecision(4)} {dataset.unit}<br />
+      MESH: {dataset.meshId} · VERTEX ASSOCIATION
+      <div style={{ width: 180, height: 7, marginTop: 5, background: "linear-gradient(90deg, #293bda, #1cc6a1, #e9d34b, #d93434)" }} />
+    </div>
+  </Html>;
+}
+
 function World({ onSelect }: { onSelect: (name: string) => void }) {
   const platform = useWorkspaceStore((s) => s.platform);
   const domain = useWorkspaceStore((s) => s.domain);
@@ -290,6 +375,7 @@ function World({ onSelect }: { onSelect: (name: string) => void }) {
   const hiddenParts = useWorkspaceStore((s) => s.hiddenParts);
   const soloPart = useWorkspaceStore((s) => s.soloPart);
   const layers = useLayerStore((s) => s.enabled);
+  const scientificField = useScientificFieldStore((s) => s.dataset);
   const maritime = domain === "maritime";
   const definition = getWorkspacePlatformDefinition(platform);
   const { scene } = useThree();
@@ -358,10 +444,22 @@ function World({ onSelect }: { onSelect: (name: string) => void }) {
       : domain === "aerial" ? <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -1.65, 0]} receiveShadow><planeGeometry args={[180, 180]} /><meshStandardMaterial color="#0a1620" metalness={.22} roughness={.82} /></mesh> : null)}
     {layers["domain-context"] && overlays.grid && <Grid position={[0, maritime ? -1.39 : -1.62, 0]} args={[36, 36]} cellSize={maritime ? 2 : 1} cellThickness={.3} cellColor="#244657" sectionSize={5} sectionThickness={.7} sectionColor="#36758a" fadeDistance={34} fadeStrength={1.8} infiniteGrid={false} />}
     {layers.geometry && <group name="platform-assembly"><PlatformModel platform={platform} onSelect={onSelect} wireframe={viewMode === "wireframe" || viewMode === "blueprint"} simulation={simulation && layers["dynamic-state"]} /></group>}
+    {layers.physics && scientificField && <ScientificFieldOverlay />}
     {layers.sensors && definition?.sensors.map((sensor) => <group key={sensor.id} position={sensor.position}>
       <mesh name={sensor.id} onClick={(event) => { event.stopPropagation(); onSelect(sensor.id); }}><sphereGeometry args={[.13, 16, 12]} /><meshPhysicalMaterial color="#22d3ee" emissive="#0b8297" emissiveIntensity={1.3} metalness={.4} roughness={.2} /></mesh>
       <mesh rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[.24, .014, 6, 28]} /><meshBasicMaterial color="#22d3ee" transparent opacity={.75} /></mesh>
+      {validateSensorFov(sensor.fov) && <SensorFovVolume sensor={sensor} />}
     </group>)}
+    {layers.explainability && definition && <Html position={[0, 5.2, 0]} center distanceFactor={20} style={{ pointerEvents: "none" }}>
+      <div className="scene-callout" role="note" aria-label="Platform explainability and provenance">
+        <strong>{definition.id} · MODEL BASIS</strong><br />
+        FIDELITY: {String(definition.metadata.fidelity ?? "UNSPECIFIED").replace(/-/g, " ").toUpperCase()}<br />
+        FORMAT: {definition.model.format.toUpperCase()} · FRAME: {definition.model.coordinateSystem}<br />
+        ORIGIN: {definition.provenance.origin.toUpperCase()} · SCHEMA: {definition.provenance.schemaVersion}<br />
+        SENSORS: {definition.sensors.length} · FOV DEFINITIONS: {definition.sensors.filter((sensor) => sensor.fov !== undefined).length}<br />
+        {definition.provenance.description ?? "No additional provenance description supplied."}
+      </div>
+    </Html>}
     {Object.values(overlays).some(Boolean) && <EngineeringOverlays maritime={maritime} platform={platform} />}
     <CameraRig /><GizmoHelper alignment="top-right" margin={[72, 72]}><GizmoViewport axisColors={["#ef6b68", "#68c99a", "#65bde0"]} labelColor="#dcebf0" /></GizmoHelper>
   </>;

@@ -1,4 +1,4 @@
-import type { MassProperties, PlatformDefinition, ProvenanceRecord } from "../../domain/platforms/contracts";
+import type { MassProperties, PlatformDefinition, ProvenanceRecord, ScientificFieldDataset, SensorDefinition } from "../../domain/platforms/contracts";
 import { isSupportedSchemaVersion } from "../schemas/schemaVersions";
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -30,6 +30,68 @@ export function validateProvenance(value: unknown): value is ProvenanceRecord {
         Number.isFinite(value.confidence) &&
         value.confidence >= 0 &&
         value.confidence <= 1))
+  );
+}
+
+export function validateSensorFov(value: unknown): value is NonNullable<SensorDefinition["fov"]> {
+  if (!isRecord(value)) return false;
+
+  // The FOV contract is strict: reject undeclared properties.
+  const allowedKeys = new Set([
+    "horizontalAngleDeg",
+    "verticalAngleDeg",
+    "maxRangeM",
+    "boresightAxis",
+    "coordinateFrame",
+  ]);
+  if (Object.keys(value).some((key) => !allowedKeys.has(key))) return false;
+
+  const axis = value.boresightAxis;
+  if (
+    typeof value.horizontalAngleDeg !== "number" ||
+    !Number.isFinite(value.horizontalAngleDeg) ||
+    value.horizontalAngleDeg <= 0 ||
+    value.horizontalAngleDeg >= 180 ||
+    typeof value.verticalAngleDeg !== "number" ||
+    !Number.isFinite(value.verticalAngleDeg) ||
+    value.verticalAngleDeg <= 0 ||
+    value.verticalAngleDeg >= 180 ||
+    typeof value.maxRangeM !== "number" ||
+    !Number.isFinite(value.maxRangeM) ||
+    value.maxRangeM <= 0 ||
+    !Array.isArray(axis) ||
+    axis.length !== 3 ||
+    !axis.every((entry) => typeof entry === "number" && Number.isFinite(entry)) ||
+    Math.hypot(axis[0], axis[1], axis[2]) < 1e-8 ||
+    value.coordinateFrame !== "sensor-local"
+  ) return false;
+  return true;
+}
+
+export function validateScientificFieldDataset(value: unknown): value is ScientificFieldDataset {
+  if (!isRecord(value) || !Array.isArray(value.values)) return false;
+  const componentCount = value.valueType === "scalar" ? 1 : value.valueType === "vector3" ? 3 : 0;
+  return (
+    isNonEmptyString(value.id) &&
+    isNonEmptyString(value.meshId) &&
+    ["vertex", "cell"].includes(String(value.association)) &&
+    isNonEmptyString(value.fieldName) &&
+    componentCount > 0 &&
+    Number.isInteger(value.entityCount) && Number(value.entityCount) > 0 && Number(value.entityCount) <= 1_000_000 &&
+    value.values.length === Number(value.entityCount) * componentCount &&
+    value.values.every((entry) => typeof entry === "number" && Number.isFinite(entry)) &&
+    isNonEmptyString(value.unit) &&
+    isNonEmptyString(value.coordinateFrame) &&
+    isNonEmptyString(value.solver) &&
+    isNonEmptyString(value.solverVersion) &&
+    isNonEmptyString(value.sourceFile) &&
+    typeof value.checksumSha256 === "string" &&
+    /^[a-f0-9]{64}$/i.test(value.checksumSha256) &&
+    (value.meshGeometrySha256 === undefined || (typeof value.meshGeometrySha256 === "string" && /^[a-f0-9]{64}$/i.test(value.meshGeometrySha256))) &&
+    isSupportedSchemaVersion("scientificField", String(value.schemaVersion)) &&
+    isRecord(value.provenance) &&
+    value.provenance.schemaVersion === value.schemaVersion &&
+    validateProvenance(value.provenance)
   );
 }
 
@@ -99,11 +161,13 @@ export function validatePlatformDefinition(value: unknown): value is PlatformDef
       !Array.isArray(item.orientation) ||
       ![3, 4].includes(item.orientation.length) ||
       !item.orientation.every((n) => typeof n === "number" && Number.isFinite(n)) ||
+      (item.orientationFormat === "quaternion" && Math.hypot(...item.orientation) < 1e-8) ||
       (item.orientationFormat === "euler" && item.orientation.length !== 3) ||
       (item.orientationFormat === "quaternion" && item.orientation.length !== 4) ||
       !["euler", "quaternion"].includes(String(item.orientationFormat)) ||
       !["optical", "infrared", "radar", "navigation", "environmental", "comms"].includes(String(item.type)) ||
       !["online", "degraded", "offline", "unknown"].includes(String(item.status)) ||
+      (item.fov !== undefined && !validateSensorFov(item.fov)) ||
       !isRecord(item.provenance) ||
       !isSupportedSchemaVersion("platform", String(item.provenance.schemaVersion)) ||
       !validateProvenance(item.provenance)

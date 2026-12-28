@@ -70,11 +70,17 @@ export interface SensorDefinition {
   position: [number, number, number];
   orientation: [number, number, number] | [number, number, number, number];
   orientationFormat: "euler" | "quaternion";
+  /**
+   * Full-angle rectangular field of view. Sensor position/orientation are
+   * expressed in the platform model frame; boresightAxis is sensor-local.
+   * Euler orientation uses intrinsic XYZ radians; quaternion uses XYZW.
+   */
   fov?: {
-    horizontal: number;
-    vertical: number;
-    range: number;
-    unit: "deg" | "m";
+    horizontalAngleDeg: number;
+    verticalAngleDeg: number;
+    maxRangeM: number;
+    boresightAxis: [number, number, number];
+    coordinateFrame: "sensor-local";
   };
   status: SensorStatus;
   provenance: ProvenanceRecord;
@@ -85,6 +91,26 @@ export interface MassProperties {
   centerOfGravityM: [number, number, number];
   inertiaKgM2?: [number, number, number, number, number, number];
   referenceFrame: CoordinateSystem;
+  provenance: ProvenanceRecord;
+}
+
+export interface ScientificFieldDataset {
+  id: string;
+  meshId: string;
+  association: "vertex" | "cell";
+  fieldName: string;
+  valueType: "scalar" | "vector3";
+  entityCount: number;
+  values: number[];
+  unit: string;
+  coordinateFrame: CoordinateSystem;
+  solver: string;
+  solverVersion: string;
+  sourceFile: string;
+  checksumSha256: string;
+  /** SHA-256 of ordered mesh positions and indices; required for viewport rendering. */
+  meshGeometrySha256?: string;
+  schemaVersion: "scientific-field.v1";
   provenance: ProvenanceRecord;
 }
 

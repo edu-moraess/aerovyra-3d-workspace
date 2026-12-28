@@ -26,7 +26,7 @@ describe("AEROVYRA platform registry", () => {
   it("defines a canonical longitudinal axis for every workspace platform", () => {
     expect(Object.keys(PLATFORM_FORWARD_AXIS).sort()).toEqual([
       "aircraft", "f35a", "frigate", "gripen-e", "mq9b",
-      "patrol-vessel", "quad-uav", "usv", "uav", "vessel",
+      "patrol-vessel", "quad-uav", "uav", "usv", "vessel",
     ]);
     expect(Object.values(PLATFORM_FORWARD_AXIS).every((axis) => axis === "+Z" || axis === "-Z")).toBe(true);
     expect(PLATFORM_REGISTRY).toHaveLength(10);
@@ -41,6 +41,16 @@ describe("AEROVYRA platform registry", () => {
     for (const platform of PLATFORM_REGISTRY) {
       expect(validatePlatformDefinition(platform)).toBe(true);
     }
+  });
+
+  it("registers only an explicitly illustrative sensor FOV fixture", () => {
+    const withFov = PLATFORM_REGISTRY.flatMap((platform) =>
+      platform.sensors.filter((sensor) => sensor.fov !== undefined).map((sensor) => ({ platform, sensor })),
+    );
+    expect(withFov).toHaveLength(1);
+    expect(withFov[0].platform.id).toBe("UAV-02");
+    expect(withFov[0].sensor.provenance.origin).toBe("illustrative");
+    expect(withFov[0].sensor.provenance.description).toContain("not an OEM");
   });
 
   it("rejects provenance confidence outside the normalized range", () => {
