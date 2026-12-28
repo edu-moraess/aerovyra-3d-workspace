@@ -166,7 +166,7 @@ export default function App() {
 
         <section className="center">
           <div className="command">
-            <span>WORKSPACE / <b>{asset.code}</b> <i>● NOMINAL</i></span>
+            <span>WORKSPACE / <b>{systemId}</b> <i>● NOMINAL</i></span>
             <div>
               <button className={camera === "perspective" ? "on" : ""} onClick={() => setCamera("perspective")}>PERSPECTIVE</button>
               <button className={camera === "orthographic" ? "on" : ""} onClick={() => setCamera("orthographic")}>ORTHO</button>
@@ -176,7 +176,7 @@ export default function App() {
           </div>
           <div className="viewport">
             <Scene onSelect={(part) => { setSelected(part); setSelectedPart(part); }} />
-            <div className="hud"><b>{systemDomain}</b><strong>{systemName}</strong><small>{asset.desc}</small></div>
+            <div className="hud"><b>{systemDomain}</b><strong>{systemName}</strong><small>{domain === "model" ? "Conceptual CAD assembly · 1 unit = 1 m" : asset.desc}</small></div>
 
             <LayerManager />
             <EngineeringWorkbench />
