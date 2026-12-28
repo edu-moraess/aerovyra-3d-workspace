@@ -3,6 +3,7 @@ import { useFrame } from "@react-three/fiber";
 import { RoundedBox } from "@react-three/drei";
 import { useState } from "react";
 import * as THREE from "three";
+import { useWorkspaceStore } from "../../store/workspaceStore";
 
 type Platform = "aircraft" | "vessel" | "uav" | "usv";
 type ModelProps = {
@@ -74,6 +75,7 @@ function Part({
   wireframe?: boolean; onSelect: (name: string) => void; geometry?: THREE.BufferGeometry; rotation?: [number, number, number];
 }) {
   const [hovered, setHovered] = useState(false);
+  const selected = useWorkspaceStore((state) => state.selectedPart === name);
   return (
     <mesh name={name} position={position} scale={scale} rotation={rotation} geometry={geometry}
       castShadow receiveShadow
@@ -81,8 +83,8 @@ function Part({
       onPointerOut={() => setHovered(false)}
       onClick={(event) => { event.stopPropagation(); onSelect(name); }}>
       {!geometry && <RoundedBox args={[1, 1, 1]} radius={0.075} smoothness={3} />}
-      <meshPhysicalMaterial color={hovered ? "#b2eaf0" : color} metalness={0.72} roughness={0.32}
-        clearcoat={0.18} emissive={hovered ? "#126b7c" : "#000000"} emissiveIntensity={hovered ? 0.65 : 0}
+      <meshPhysicalMaterial color={hovered || selected ? "#b2eaf0" : color} metalness={0.72} roughness={0.32}
+        clearcoat={0.18} emissive={hovered || selected ? "#126b7c" : "#000000"} emissiveIntensity={selected ? 0.9 : hovered ? 0.65 : 0}
         wireframe={wireframe} />
     </mesh>
   );
