@@ -310,6 +310,7 @@ function ScientificFieldOverlay() {
   const effectiveRange = displayRange ?? autoRange;
   useEffect(() => {
     if (!dataset || dataset.association !== "vertex" || !dataset.meshGeometrySha256 || !geometryEnabled) return;
+    const expectedMeshGeometrySha256 = dataset.meshGeometrySha256;
     let cancelled = false;
     const overlays: THREE.Mesh[] = [];
     const disposeOverlays = () => {
@@ -337,7 +338,7 @@ function ScientificFieldOverlay() {
       const index = target.geometry.getIndex();
       const indices = index ? Array.from(index.array as ArrayLike<number>) : null;
       const fingerprint = await scientificMeshGeometrySha256(positions, indices);
-      if (cancelled || fingerprint.toLowerCase() !== dataset.meshGeometrySha256.toLowerCase()) return;
+      if (cancelled || fingerprint.toLowerCase() !== expectedMeshGeometrySha256.toLowerCase()) return;
       const geometry = target.geometry.clone();
       geometry.setAttribute("color", createScientificFieldColorAttribute(values, effectiveRange));
       const material = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.78, side: THREE.DoubleSide, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
