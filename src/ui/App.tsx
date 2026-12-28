@@ -3,7 +3,7 @@ import LayerManager from "./panels/LayerManager";
 import {
   Activity, Anchor, Box, Command, Compass, Layers3, Menu, Moon, Pause,
   Plane, Play, RadioTower, ScanEye, Settings2, Ship, SlidersHorizontal,
-  Sun, Waves, X, Maximize2
+  Sun, Waves, X, Maximize2, RotateCcw
 } from "lucide-react";
 import Scene from "../core/Scene";
 import { useWorkspaceStore, type Platform, type View } from "../store/workspaceStore";
@@ -16,9 +16,27 @@ const assets: { id: Platform; code: string; name: string; desc: string; icon: an
 ];
 
 const portfolioProjects = [
-  { code: "01", name: "AEROVYRA", description: "3D engineering and simulation workspace", type: "3D VISUALIZATION", status: "IN DEVELOPMENT" },
-  { code: "02", name: "VYRA ECOSYSTEM", description: "Federated multimodal intelligence research", type: "AI / SYSTEMS", status: "RESEARCH" },
-  { code: "03", name: "AGRI-INTEL", description: "Geospatial analytics and applied GeoAI", type: "GEOAI / COMPUTER VISION", status: "IN DEVELOPMENT" },
+  {
+    code: "01", name: "AEROVYRA", description: "3D engineering and simulation workspace",
+    type: "3D VISUALIZATION", status: "IN DEVELOPMENT",
+    summary: "A browser-based 3D workspace for exploring conceptual air and maritime platforms through interactive geometry, scene layers and visual simulation.",
+    focus: ["Procedural 3D modeling", "Scene composition and camera controls", "Layer-based visualization", "Interactive component inspection"],
+    technologies: "React · TypeScript · Three.js · React Three Fiber",
+  },
+  {
+    code: "02", name: "VYRA ECOSYSTEM", description: "Federated multimodal intelligence research",
+    type: "AI / SYSTEMS", status: "RESEARCH",
+    summary: "An ongoing systems research initiative exploring modular multimodal intelligence, provenance-aware artifacts and coordination across specialized components.",
+    focus: ["Multimodal AI systems", "Federated architecture concepts", "Artifact and provenance models", "Intelligent routing"],
+    technologies: "Python · Machine Learning · Data Engineering · Distributed Systems",
+  },
+  {
+    code: "03", name: "AGRI-INTEL", description: "Geospatial analytics and applied GeoAI",
+    type: "GEOAI / COMPUTER VISION", status: "IN DEVELOPMENT",
+    summary: "An applied research platform combining computer vision, geospatial data and environmental context for agricultural intelligence.",
+    focus: ["Multispectral imagery", "Semantic segmentation", "Geospatial analysis", "Agricultural monitoring"],
+    technologies: "Python · PyTorch · Computer Vision · Geospatial Data",
+  },
 ];
 
 const views: { id: View; label: string }[] = [
@@ -32,6 +50,7 @@ export default function App() {
   const [selected, setSelected] = useState("Select a subsystem");
   const [fps, setFps] = useState(0);
   const [seconds, setSeconds] = useState(0);
+  const [activeProject, setActiveProject] = useState<(typeof portfolioProjects)[number] | null>(null);
   const platform = useWorkspaceStore((s) => s.platform);
   const setPlatform = useWorkspaceStore((s) => s.setPlatform);
   const camera = useWorkspaceStore((s) => s.camera);
@@ -95,12 +114,13 @@ export default function App() {
             <p className="portfolio-intro">A collection of academic and independent engineering projects focused on intelligent systems, 3D visualization and applied AI.</p>
             <div className="portfolio-projects">
               {portfolioProjects.map((project) => (
-                <article className="portfolio-project" key={project.code}>
-                  <div className="project-topline"><span>PROJECT {project.code}</span><i /></div>
+                <button className="portfolio-project" key={project.code} type="button" onClick={() => setActiveProject(project)}>
+                  <span className="project-topline"><span>PROJECT {project.code}</span><i /></span>
                   <b>{project.name}</b>
-                  <p>{project.description}</p>
-                  <div className="project-meta"><span>{project.type}</span><small>{project.status}</small></div>
-                </article>
+                  <span className="project-description">{project.description}</span>
+                  <span className="project-meta"><span>{project.type}</span><small>{project.status}</small></span>
+                  <span className="project-open">EXPLORE PROJECT ↗</span>
+                </button>
               ))}
             </div>
           </section>
@@ -134,6 +154,7 @@ export default function App() {
               <button className={camera === "perspective" ? "on" : ""} onClick={() => setCamera("perspective")}>PERSPECTIVE</button>
               <button className={camera === "orthographic" ? "on" : ""} onClick={() => setCamera("orthographic")}>ORTHO</button>
               <button onClick={() => setDisplay(display === "solid" ? "wireframe" : "solid")}>{display === "solid" ? "WIREFRAME" : "SOLID"}</button>
+              <button className="reset-view" onClick={() => { setView("iso"); setCamera("perspective"); }} title="Reset camera view"><RotateCcw size={12} /> RESET VIEW</button>
             </div>
           </div>
           <div className="viewport">
@@ -188,6 +209,26 @@ export default function App() {
         <button onClick={() => setDrawer(null)}><Maximize2 />Viewport</button>
         <button onClick={() => setDrawer("inspector")}><Settings2 />Inspector</button>
       </nav>
+      {activeProject && (
+        <div className="project-overlay" onClick={() => setActiveProject(null)}>
+          <section className="project-dialog" role="dialog" aria-modal="true" aria-labelledby="project-dialog-title" onClick={(event) => event.stopPropagation()}>
+            <div className="project-dialog-top">
+              <span>STUDENT PROJECT PORTFOLIO / PROJECT {activeProject.code}</span>
+              <button type="button" onClick={() => setActiveProject(null)} aria-label="Close project details"><X size={17} /></button>
+            </div>
+            <div className="project-dialog-heading">
+              <div><small>{activeProject.type}</small><h2 id="project-dialog-title">{activeProject.name}</h2></div>
+              <span className="project-status">{activeProject.status}</span>
+            </div>
+            <p className="project-summary">{activeProject.summary}</p>
+            <div className="project-dialog-grid">
+              <div><label>RESEARCH & ENGINEERING FOCUS</label>{activeProject.focus.map((item) => <p className="focus-item" key={item}><i />{item}</p>)}</div>
+              <div><label>TECHNOLOGY AREAS</label><p className="technology-list">{activeProject.technologies}</p><label>PORTFOLIO NOTE</label><p className="technology-list">Academic and independent work in progress. Scope and implementation evolve as the project develops.</p></div>
+            </div>
+            <div className="project-dialog-footer"><span>ACADEMIC & INDEPENDENT ENGINEERING</span><button type="button" onClick={() => setActiveProject(null)}>BACK TO WORKSPACE</button></div>
+          </section>
+        </div>
+      )}
       {drawer && (
         <div className="shade" onClick={() => setDrawer(null)}>
           <div className="drawer" onClick={(event) => event.stopPropagation()}>
