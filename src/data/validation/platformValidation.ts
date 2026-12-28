@@ -1,4 +1,4 @@
-import type { MassProperties, PlatformDefinition, ProvenanceRecord, SensorDefinition } from "../../domain/platforms/contracts";
+import type { MassProperties, PlatformDefinition, ProvenanceRecord, ScientificFieldDataset, SensorDefinition } from "../../domain/platforms/contracts";
 import { isSupportedSchemaVersion } from "../schemas/schemaVersions";
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -55,6 +55,32 @@ export function validateSensorFov(value: unknown): value is NonNullable<SensorDe
     value.coordinateFrame !== "sensor-local"
   ) return false;
   return true;
+}
+
+export function validateScientificFieldDataset(value: unknown): value is ScientificFieldDataset {
+  if (!isRecord(value) || !Array.isArray(value.values)) return false;
+  const componentCount = value.valueType === "scalar" ? 1 : value.valueType === "vector3" ? 3 : 0;
+  return (
+    isNonEmptyString(value.id) &&
+    isNonEmptyString(value.meshId) &&
+    ["vertex", "cell"].includes(String(value.association)) &&
+    isNonEmptyString(value.fieldName) &&
+    componentCount > 0 &&
+    Number.isInteger(value.entityCount) && Number(value.entityCount) > 0 &&
+    value.values.length === Number(value.entityCount) * componentCount &&
+    value.values.every((entry) => typeof entry === "number" && Number.isFinite(entry)) &&
+    isNonEmptyString(value.unit) &&
+    isNonEmptyString(value.coordinateFrame) &&
+    isNonEmptyString(value.solver) &&
+    isNonEmptyString(value.solverVersion) &&
+    isNonEmptyString(value.sourceFile) &&
+    typeof value.checksumSha256 === "string" &&
+    /^[a-f0-9]{64}$/i.test(value.checksumSha256) &&
+    isSupportedSchemaVersion("scientificField", String(value.schemaVersion)) &&
+    isRecord(value.provenance) &&
+    value.provenance.schemaVersion === value.schemaVersion &&
+    validateProvenance(value.provenance)
+  );
 }
 
 export function validateMassProperties(value: unknown): value is MassProperties {
