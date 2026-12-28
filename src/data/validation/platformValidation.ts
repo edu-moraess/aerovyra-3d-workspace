@@ -55,7 +55,7 @@ export function validatePlatformDefinition(value: unknown): value is PlatformDef
     !isNonEmptyString(value.id) ||
     !isNonEmptyString(value.name) ||
     !isNonEmptyString(value.version) ||
-    !isSupportedSchemaVersion("platform", "platform.v1") ||
+    !isRecord(value.provenance) || !isSupportedSchemaVersion("platform", String(value.provenance.schemaVersion)) ||
     !["air", "maritime", "unmanned"].includes(String(value.domain)) ||
     !["aircraft", "uav", "vessel", "usv"].includes(String(value.kind)) ||
     !isNonEmptyString(value.model.uri) ||
