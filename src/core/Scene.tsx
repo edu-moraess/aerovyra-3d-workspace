@@ -300,10 +300,11 @@ function SensorFovVolume({ sensor }: { sensor: SensorDefinition }) {
 
 function ScientificFieldOverlay() {
   const dataset = useScientificFieldStore((state) => state.dataset);
+  const geometryEnabled = useLayerStore((state) => state.enabled.geometry);
   const { scene } = useThree();
   const platform = useWorkspaceStore((state) => state.platform);
   useEffect(() => {
-    if (!dataset || dataset.association !== "vertex") return;
+    if (!dataset || dataset.association !== "vertex" || !geometryEnabled) return;
     const matches: THREE.Mesh[] = [];
     scene.traverse((object) => {
       const mesh = object as THREE.Mesh;
@@ -331,8 +332,8 @@ function ScientificFieldOverlay() {
         else material.dispose();
       });
     };
-  }, [dataset, scene, platform]);
-  if (!dataset || dataset.association !== "vertex") return null;
+  }, [dataset, scene, platform, geometryEnabled]);
+  if (!dataset || dataset.association !== "vertex" || !geometryEnabled) return null;
   return <Html position={[0, 5.8, 0]} center distanceFactor={22} style={{ pointerEvents: "none" }}>
     <div className="scene-callout">
       <strong>{dataset.fieldName.toUpperCase()} · {dataset.unit}</strong><br />
