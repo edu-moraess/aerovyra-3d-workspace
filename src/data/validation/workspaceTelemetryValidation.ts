@@ -34,8 +34,10 @@ export function validateWorkspaceTelemetrySnapshot(
     typeof value[field] === "number" && Number.isFinite(value[field])
   )) return false;
 
+  const requiredUnits = ["altitude", "speed", "heading", "pitch", "roll", "heave", "trim"];
   return (
     Number.isInteger(value.sequence) &&
+    requiredUnits.every((key) => typeof value.units[key] === "string" && String(value.units[key]).trim().length > 0) &&
     Number(value.time) >= 0 &&
     Number(value.receivedAt) >= 0 &&
     Number(value.sequence) >= 0 &&
