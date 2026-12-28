@@ -137,11 +137,11 @@ function Ship({id,onSelect,wireframe=false,simulation=false}:Props){
   g.rotateX(Math.PI/2);g.computeVertexNormals();return g;
  },[]);
  return <group ref={root} name={patrol?"offshore patrol vessel reference-inspired":"multi-role frigate reference-inspired"}>
-  <mesh name="ship hull" geometry={hull} position={[0,-.42,0]} castShadow receiveShadow
+  <mesh name="ship hull" geometry={hull} position={[0,0,0]} castShadow receiveShadow
    onClick={e=>{e.stopPropagation();onSelect("ship hull");}}>
    <meshPhysicalMaterial color="#344e5d" metalness={.48} roughness={.48} wireframe={wireframe}/>
   </mesh>
-  <mesh name="main deck" geometry={deck} position={[0,.08,0]} castShadow receiveShadow
+  <mesh name="main deck" geometry={deck} position={[0,.18,0]} castShadow receiveShadow
    onClick={e=>{e.stopPropagation();onSelect("main deck");}}>
    <meshPhysicalMaterial color="#829198" metalness={.48} roughness={.48} clearcoat={.2} wireframe={wireframe}/>
   </mesh>
