@@ -15,8 +15,8 @@ import { getPlatformById } from "../domain/platforms/registry";
 import { useLayerStore } from "../store/layerStore";
 import { useWorkspaceStore, type Platform, type View } from "../store/workspaceStore";
 
-const catalog: Record<Platform, string> = { aircraft: "FX-01", uav: "UAV-02", vessel: "NV-01", usv: "USV-03" };
-const distances: Record<Platform, number> = { aircraft: 18, uav: 9, vessel: 34, usv: 24 };
+const catalog: Record<Platform, string> = { aircraft: "FX-01", uav: "UAV-02", vessel: "NV-01", usv: "USV-03", "gripen-e": "GRIPEN-E", f35a: "F-35A", mq9b: "MQ-9B", "quad-uav": "QUAD-UAV", frigate: "FRIGATE-01", "patrol-vessel": "OPV-01" };
+const distances: Record<Platform, number> = { aircraft: 18, uav: 9, vessel: 34, usv: 24, "gripen-e": 18, f35a: 18, mq9b: 22, "quad-uav": 9, frigate: 34, "patrol-vessel": 28 };
 
 function Sky({ maritime, night }: { maritime: boolean; night: boolean }) {
   const geometry = useMemo(() => {
@@ -228,9 +228,9 @@ function EngineeringOverlays({ maritime, platform }: { maritime: boolean; platfo
   }, [scene, platform]);
   const width = dimensions?.width ?? 0;
   const length = dimensions?.length ?? 0;
-  const primaryLabel = maritime ? `BEAM ${width.toFixed(1)} m` : platform === "uav" ? `ARM SPAN ${width.toFixed(1)} m` : `WINGSPAN ${width.toFixed(1)} m`;
-  const lengthLabel = `LENGTH ${length.toFixed(1)} m`;
-  const heightLabel = dimensions ? `HEIGHT ${dimensions.height.toFixed(1)} m` : "";
+  const primaryLabel = maritime ? `APPROX. BEAM ${width.toFixed(1)} m` : ["uav", "mq9b", "quad-uav"].includes(platform) ? `APPROX. SPAN ${width.toFixed(1)} m` : `APPROX. WINGSPAN ${width.toFixed(1)} m`;
+  const lengthLabel = `APPROX. LENGTH ${length.toFixed(1)} m`;
+  const heightLabel = dimensions ? `APPROX. HEIGHT ${dimensions.height.toFixed(1)} m` : "";
   return <group name="engineering-overlays">
     {overlays.thrustVector && !maritime && <group><Line points={[[0, -.1, 5.7], [0, -.1, 10.2]]} color="#22d3ee" lineWidth={2} /><Html position={[0, .2, 10.5]} center distanceFactor={18}><span className="scene-callout">THRUST VECTOR · ILLUSTRATIVE</span></Html></group>}
     {(overlays.sensorCone || overlays.radar) && <SensorSweep maritime={maritime} />}
@@ -239,7 +239,7 @@ function EngineeringOverlays({ maritime, platform }: { maritime: boolean; platfo
       <Line points={[[dimensions.center.x + width / 2 + .6, dimensions.baseY, dimensions.center.z - length / 2], [dimensions.center.x + width / 2 + .6, dimensions.baseY, dimensions.center.z + length / 2]]} color="#22d3ee" lineWidth={1} dashed dashSize={.22} gapSize={.12} />
       <Html position={[dimensions.center.x, dimensions.baseY + .2, dimensions.center.z - length / 2 - .7]} center distanceFactor={Math.max(14, width * 1.4)}><span className="scene-callout">{primaryLabel}</span></Html>
       <Html position={[dimensions.center.x + width / 2 + 1, dimensions.baseY + .2, dimensions.center.z]} center distanceFactor={Math.max(14, width * 1.4)}><span className="scene-callout">{lengthLabel}</span></Html>
-      {platform === "uav" && <Html position={[dimensions.center.x, dimensions.center.y + dimensions.height / 2 + .6, dimensions.center.z]} center distanceFactor={Math.max(14, width * 1.4)}><span className="scene-callout">{heightLabel}</span></Html>}
+      {["uav", "mq9b", "quad-uav"].includes(platform) && <Html position={[dimensions.center.x, dimensions.center.y + dimensions.height / 2 + .6, dimensions.center.z]} center distanceFactor={Math.max(14, width * 1.4)}><span className="scene-callout">{heightLabel}</span></Html>}
     </group>}
     {overlays.exploded && exploded > 0 && <Html position={[0, 4 + exploded * .035, 0]} center distanceFactor={20}><span className="scene-callout">ASSEMBLY SEPARATION · {exploded}%</span></Html>}
     {overlays.crossSection && <mesh rotation={[0, Math.PI / 2, 0]}><planeGeometry args={[30, 30]} /><meshBasicMaterial color="#22d3ee" transparent opacity={.08} side={THREE.DoubleSide} /></mesh>}

@@ -13,6 +13,12 @@ describe("AEROVYRA platform registry", () => {
       "UAV-02",
       "NV-01",
       "USV-03",
+      "GRIPEN-E",
+      "F-35A",
+      "MQ-9B",
+      "QUAD-UAV",
+      "FRIGATE-01",
+      "OPV-01",
     ]);
   });
 

@@ -28,6 +28,7 @@ const platforms: {
   desc: string;
   icon: typeof Plane;
   domainLabel: string;
+  domain: Exclude<Domain, "model">;
 }[] = [
   {
     id: "aircraft",
@@ -36,6 +37,7 @@ const platforms: {
     desc: "Manned aerial platform",
     icon: Plane,
     domainLabel: "AIR",
+    domain: "aerial",
   },
   {
     id: "uav",
@@ -44,6 +46,7 @@ const platforms: {
     desc: "Unmanned aerial system",
     icon: ScanEye,
     domainLabel: "UAS",
+    domain: "aerial",
   },
   {
     id: "vessel",
@@ -52,6 +55,7 @@ const platforms: {
     desc: "Multi-purpose maritime platform",
     icon: Ship,
     domainLabel: "MARITIME",
+    domain: "maritime",
   },
   {
     id: "usv",
@@ -60,7 +64,14 @@ const platforms: {
     desc: "Autonomous surface craft",
     icon: Waves,
     domainLabel: "USV",
+    domain: "maritime",
   },
+  { id: "gripen-e", code: "GRIPEN-E", name: "Saab JAS 39E Gripen", desc: "Reference-inspired multirole fighter", icon: Plane, domainLabel: "AIR", domain: "aerial" },
+  { id: "f35a", code: "F-35A", name: "Lockheed Martin F-35A", desc: "Reference-inspired stealth fighter", icon: Plane, domainLabel: "AIR", domain: "aerial" },
+  { id: "mq9b", code: "MQ-9B", name: "General Atomics MQ-9B", desc: "Reference-inspired MALE UAV", icon: ScanEye, domainLabel: "UAS", domain: "aerial" },
+  { id: "quad-uav", code: "QUAD-UAV", name: "Reconnaissance Quadrotor", desc: "Reference-inspired multirotor UAV", icon: ScanEye, domainLabel: "UAS", domain: "aerial" },
+  { id: "frigate", code: "FRIGATE-01", name: "Multi-role Frigate", desc: "Reference-inspired naval combatant", icon: Ship, domainLabel: "MARITIME", domain: "maritime" },
+  { id: "patrol-vessel", code: "OPV-01", name: "Offshore Patrol Vessel", desc: "Reference-inspired patrol vessel", icon: Ship, domainLabel: "MARITIME", domain: "maritime" },
 ];
 
 const domainOptions: { id: Domain; label: string }[] = [
@@ -95,7 +106,21 @@ export default function App() {
   const setTimeScale = useWorkspaceStore((s) => s.setTimeScale);
 
   const asset = platforms.find((p) => p.id === platform)!;
-  const isMaritime = platform === "vessel" || platform === "usv";
+  const visiblePlatforms = domain === "model"
+    ? platforms
+    : platforms.filter((item) => item.domain === domain);
+  const handleDomainChange = (nextDomain: Domain) => {
+    setDomain(nextDomain);
+    if (nextDomain === "model") return;
+    const currentBelongsToDomain = platforms.some(
+      (item) => item.id === platform && item.domain === nextDomain,
+    );
+    if (!currentBelongsToDomain) {
+      const firstAvailable = platforms.find((item) => item.domain === nextDomain);
+      if (firstAvailable) setPlatform(firstAvailable.id);
+    }
+  };
+  const isMaritime = ["vessel", "usv", "frigate", "patrol-vessel"].includes(platform);
 
   // FPS monitor
   useEffect(() => {
@@ -153,7 +178,7 @@ export default function App() {
                 role="tab"
                 className={`domain-tab ${domain === opt.id ? "active" : ""}`}
                 aria-selected={domain === opt.id}
-                onClick={() => setDomain(opt.id)}
+                onClick={() => handleDomainChange(opt.id)}
               >
                 {opt.label}
               </button>
@@ -193,7 +218,7 @@ export default function App() {
               </span>
             </div>
             <div className="platform-list">
-              {platforms.map((p) => {
+              {visiblePlatforms.map((p) => {
                 const Icon = p.icon;
                 return (
                   <button
