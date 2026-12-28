@@ -129,20 +129,23 @@ function EngineeringOverlays({ maritime }: { maritime: boolean }) {
 
 function PostProcessing() {
   const { gl, scene, camera, size } = useThree();
+  const compact = size.width <= 640;
   const composer = useMemo(() => {
     const fx = new EffectComposer(gl);
     fx.addPass(new RenderPass(scene, camera));
-    const ao = new SSAOPass(scene, camera, size.width, size.height);
-    ao.kernelRadius = 8; ao.minDistance = .002; ao.maxDistance = .12;
-    fx.addPass(ao);
+    if (!compact) {
+      const ao = new SSAOPass(scene, camera, size.width, size.height);
+      ao.kernelRadius = 7; ao.minDistance = .002; ao.maxDistance = .12;
+      fx.addPass(ao);
+    }
     fx.addPass(new UnrealBloomPass(new THREE.Vector2(size.width, size.height), .24, .55, .88));
     const vignette = new ShaderPass(VignetteShader);
     vignette.uniforms.darkness.value = .72; vignette.uniforms.offset.value = 1.12;
     fx.addPass(vignette);
     fx.addPass(new OutputPass());
     return fx;
-  }, [gl, scene, camera]);
-  useEffect(() => { composer.setSize(size.width, size.height); composer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5)); }, [composer, size]);
+  }, [gl, scene, camera, compact, size.width, size.height]);
+  useEffect(() => { composer.setSize(size.width, size.height); composer.setPixelRatio(Math.min(window.devicePixelRatio || 1, compact ? 1.15 : 1.5)); }, [composer, size]);
   useEffect(() => () => composer.dispose(), [composer]);
   useFrame((_, delta) => composer.render(delta), 1);
   return null;
