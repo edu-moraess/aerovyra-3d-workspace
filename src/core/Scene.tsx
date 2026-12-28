@@ -14,6 +14,8 @@ import { PlatformModel } from "../models/generators/PlatformModels";
 import type { SensorDefinition } from "../domain/platforms/contracts";
 import { buildSensorFovGeometry } from "../visualization/sensors/sensorFovGeometry";
 import { validateSensorFov } from "../data/validation/platformValidation";
+import { useScientificFieldStore } from "../store/scientificFieldStore";
+import { createScientificFieldColorAttribute, scalarValues } from "../visualization/scientific/scientificFieldColors";
 import { getWorkspacePlatformDefinition } from "../domain/platforms/workspaceAdapter";
 import { useLayerStore } from "../store/layerStore";
 import { useWorkspaceStore, type Platform, type View } from "../store/workspaceStore";
@@ -296,6 +298,50 @@ function SensorFovVolume({ sensor }: { sensor: SensorDefinition }) {
   </>;
 }
 
+function ScientificFieldOverlay() {
+  const dataset = useScientificFieldStore((state) => state.dataset);
+  const { scene } = useThree();
+  const platform = useWorkspaceStore((state) => state.platform);
+  useEffect(() => {
+    if (!dataset || dataset.association !== "vertex") return;
+    const matches: THREE.Mesh[] = [];
+    scene.traverse((object) => {
+      const mesh = object as THREE.Mesh;
+      if (mesh.isMesh && mesh.name === dataset.meshId && mesh.geometry?.getAttribute("position")?.count === dataset.entityCount) matches.push(mesh);
+    });
+    const overlays: THREE.Mesh[] = [];
+    const values = scalarValues(dataset);
+    for (const target of matches) {
+      const geometry = target.geometry.clone();
+      geometry.setAttribute("color", createScientificFieldColorAttribute(values));
+      const material = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.78, side: THREE.DoubleSide, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+      const overlay = new THREE.Mesh(geometry, material);
+      overlay.name = "scientific-field-overlay";
+      overlay.renderOrder = 5;
+      overlay.frustumCulled = false;
+      target.add(overlay);
+      overlays.push(overlay);
+    }
+    return () => {
+      overlays.forEach((overlay) => {
+        overlay.parent?.remove(overlay);
+        overlay.geometry.dispose();
+        const material = overlay.material;
+        if (Array.isArray(material)) material.forEach((item) => item.dispose());
+        else material.dispose();
+      });
+    };
+  }, [dataset, scene, platform]);
+  if (!dataset || dataset.association !== "vertex") return null;
+  return <Html position={[0, 5.8, 0]} center distanceFactor={22} style={{ pointerEvents: "none" }}>
+    <div className="scene-callout">
+      <strong>{dataset.fieldName.toUpperCase()} · {dataset.unit}</strong><br />
+      {dataset.valueType === "vector3" ? "VECTOR MAGNITUDE" : "SCALAR FIELD"} · {dataset.provenance.origin.toUpperCase()}<br />
+      MESH: {dataset.meshId} · VERTEX ASSOCIATION
+    </div>
+  </Html>;
+}
+
 function World({ onSelect }: { onSelect: (name: string) => void }) {
   const platform = useWorkspaceStore((s) => s.platform);
   const domain = useWorkspaceStore((s) => s.domain);
@@ -307,6 +353,7 @@ function World({ onSelect }: { onSelect: (name: string) => void }) {
   const hiddenParts = useWorkspaceStore((s) => s.hiddenParts);
   const soloPart = useWorkspaceStore((s) => s.soloPart);
   const layers = useLayerStore((s) => s.enabled);
+  const scientificField = useScientificFieldStore((s) => s.dataset);
   const maritime = domain === "maritime";
   const definition = getWorkspacePlatformDefinition(platform);
   const { scene } = useThree();
@@ -375,6 +422,7 @@ function World({ onSelect }: { onSelect: (name: string) => void }) {
       : domain === "aerial" ? <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -1.65, 0]} receiveShadow><planeGeometry args={[180, 180]} /><meshStandardMaterial color="#0a1620" metalness={.22} roughness={.82} /></mesh> : null)}
     {layers["domain-context"] && overlays.grid && <Grid position={[0, maritime ? -1.39 : -1.62, 0]} args={[36, 36]} cellSize={maritime ? 2 : 1} cellThickness={.3} cellColor="#244657" sectionSize={5} sectionThickness={.7} sectionColor="#36758a" fadeDistance={34} fadeStrength={1.8} infiniteGrid={false} />}
     {layers.geometry && <group name="platform-assembly"><PlatformModel platform={platform} onSelect={onSelect} wireframe={viewMode === "wireframe" || viewMode === "blueprint"} simulation={simulation && layers["dynamic-state"]} /></group>}
+    {layers.physics && scientificField && <ScientificFieldOverlay />}
     {layers.sensors && definition?.sensors.map((sensor) => <group key={sensor.id} position={sensor.position}>
       <mesh name={sensor.id} onClick={(event) => { event.stopPropagation(); onSelect(sensor.id); }}><sphereGeometry args={[.13, 16, 12]} /><meshPhysicalMaterial color="#22d3ee" emissive="#0b8297" emissiveIntensity={1.3} metalness={.4} roughness={.2} /></mesh>
       <mesh rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[.24, .014, 6, 28]} /><meshBasicMaterial color="#22d3ee" transparent opacity={.75} /></mesh>
