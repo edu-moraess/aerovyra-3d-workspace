@@ -211,7 +211,7 @@ function World({ onSelect }: { onSelect: (name: string) => void }) {
 export default function Scene({ onSelect }: { onSelect: (name: string) => void }) {
   const cameraMode = useWorkspaceStore((s) => s.camera);
   return <Canvas orthographic={cameraMode === "orthographic"} dpr={[1, 1.5]} shadows={{ type: THREE.PCFSoftShadowMap }}
-    gl={{ antialias: true, alpha: false, powerPreference: "high-performance", toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.1 }}
+    gl={{ antialias: true, alpha: false, powerPreference: "high-performance" }}
     camera={{ position: [18, 13, -18], fov: 40, near: .1, far: 500, zoom: cameraMode === "orthographic" ? 12 : 1 }}
     onCreated={({ gl }) => { gl.outputColorSpace = THREE.SRGBColorSpace; gl.toneMapping = THREE.ACESFilmicToneMapping; gl.toneMappingExposure = 1.1; gl.shadowMap.enabled = true; gl.shadowMap.type = THREE.PCFSoftShadowMap; }}>
     <World onSelect={onSelect} /><PostProcessing />
