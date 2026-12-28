@@ -28,6 +28,7 @@ export function validateTelemetrySample(value: unknown): value is TelemetrySampl
     !validateProvenance(value.provenance) ||
     !isSupportedSchemaVersion("telemetry", String(value.schemaVersion)) ||
     value.provenance.schemaVersion !== value.schemaVersion ||
+    value.provenance.origin !== value.origin ||
     typeof value.platformId !== "string" || value.platformId.trim().length === 0 ||
     typeof value.subsystemId !== "string" || value.subsystemId.trim().length === 0 ||
     !isFiniteNumber(value.timestamp) || value.timestamp < 0 ||
