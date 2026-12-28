@@ -19,6 +19,7 @@ The current importer accepts one JSON envelope:
     "solverVersion": "source-version",
     "sourceFile": "pressure-field.json",
     "checksumSha256": "<64-character SHA-256>",
+    "meshGeometrySha256": "<64-character SHA-256 of ordered mesh positions and indices>",
     "schemaVersion": "scientific-field.v1",
     "provenance": {
       "id": "provenance-pressure-001",
@@ -65,3 +66,7 @@ const checksumSha256 = createHash("sha256")
 - Mesh remapping, solver execution and automatic coordinate transforms are not included.
 - Checksum verification establishes payload integrity only. It does not certify the solver, mesh, boundary conditions or engineering result.
 - Imported data is held in browser session state and is not persisted or uploaded to a backend.
+
+## Geometry fingerprint
+
+The optional `meshGeometrySha256` field is required for viewport rendering. It is SHA-256 over UTF-8 `JSON.stringify({ positions, indices })`, where `positions` is the active mesh's ordered XYZ position triples flattened into a number array and `indices` is its ordered index array (or `null` for non-indexed geometry). This detects vertex reordering and index-topology changes. The importer still accepts older envelopes for metadata inspection, but they will not color the model until this fingerprint is supplied. A matching fingerprint establishes structural correspondence only; it does not validate units, coordinate frames, solver setup or engineering correctness.
