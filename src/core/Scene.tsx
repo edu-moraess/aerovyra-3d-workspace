@@ -39,6 +39,14 @@ function Sky({ maritime, night }: { maritime: boolean; night: boolean }) {
   return <mesh geometry={geometry} scale={[-1, 1, 1]} renderOrder={-10}><meshBasicMaterial vertexColors side={THREE.BackSide} depthWrite={false} fog={false} /></mesh>;
 }
 
+function CloudDeck() {
+  return <group name="atmospheric-cloud-layer">
+    <mesh position={[-42, -16, -72]} scale={[42, 4.2, 17]}><sphereGeometry args={[1, 28, 14]} /><meshBasicMaterial color="#b9d2dc" transparent opacity={.045} depthWrite={false} fog={false} /></mesh>
+    <mesh position={[18, -19, -88]} scale={[54, 4.8, 20]}><sphereGeometry args={[1, 28, 14]} /><meshBasicMaterial color="#d2e1e5" transparent opacity={.035} depthWrite={false} fog={false} /></mesh>
+    <mesh position={[72, -17, -54]} scale={[32, 3.5, 15]}><sphereGeometry args={[1, 24, 12]} /><meshBasicMaterial color="#b9d2dc" transparent opacity={.04} depthWrite={false} fog={false} /></mesh>
+  </group>;
+}
+
 function Ocean({ night }: { night: boolean }) {
   const material = useMemo(() => new THREE.ShaderMaterial({
     uniforms: { uTime: { value: 0 }, uNight: { value: night ? 1 : 0 } },
@@ -240,7 +248,7 @@ function World({ onSelect }: { onSelect: (name: string) => void }) {
   useEffect(() => { scene.fog = new THREE.Fog(night ? "#08131d" : maritime ? "#173440" : "#101e2a", maritime ? 30 : 42, maritime ? 150 : 190); return () => { scene.fog = null; }; }, [scene, night, maritime]);
   return <>
     <color attach="background" args={[night ? "#06101a" : maritime ? "#102b39" : "#0b1420"]} />
-    <Sky maritime={maritime} night={night} /><StudioIBL /><Lighting night={night} />
+    <Sky maritime={maritime} night={night} />{domain === "aerial" && <CloudDeck />}<StudioIBL /><Lighting night={night} />
     {layers["domain-context"] && (maritime
       ? <><Ocean night={night} /><Wake active={simulation} /></>
       : <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -1.65, 0]} receiveShadow><planeGeometry args={[180, 180]} /><meshStandardMaterial color="#0a1620" metalness={.22} roughness={.82} /></mesh>)}
