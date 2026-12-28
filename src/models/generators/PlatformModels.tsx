@@ -146,7 +146,7 @@ function Aircraft({ onSelect, wireframe, simulation }: Omit<ModelProps, "platfor
         onClick={(event) => { event.stopPropagation(); onSelect("fuselage"); }}
         castShadow
       >
-        <meshPhysicalMaterial clearcoat={0.18} clearcoatRoughness={0.42} color={palette.airframe} metalness={0.62} roughness={0.34} wireframe={wireframe} />
+        <meshPhysicalMaterial clearcoat={0.22} clearcoatRoughness={0.3} color={selectedPart === "fuselage" ? "#b2eaf0" : palette.airframe} metalness={0.72} roughness={0.32} emissive={selectedPart === "fuselage" ? "#126b7c" : "#000000"} emissiveIntensity={selectedPart === "fuselage" ? 0.85 : 0} wireframe={wireframe} />
       </mesh>
       {[-1, 1].map((side) => (
         <group key={side} scale={[side, 1, 1]}>
@@ -156,7 +156,7 @@ function Aircraft({ onSelect, wireframe, simulation }: Omit<ModelProps, "platfor
             onClick={(event) => { event.stopPropagation(); onSelect(side < 0 ? "port wing" : "starboard wing"); }}
             castShadow
           >
-            <meshPhysicalMaterial clearcoat={0.18} clearcoatRoughness={0.42} color={palette.airframeDark} metalness={0.62} roughness={0.4} wireframe={wireframe} />
+            <meshPhysicalMaterial clearcoat={0.22} clearcoatRoughness={0.3} color={selectedPart === (side < 0 ? "port wing" : "starboard wing") ? "#b2eaf0" : palette.airframeDark} metalness={0.72} roughness={0.32} emissive={selectedPart === (side < 0 ? "port wing" : "starboard wing") ? "#126b7c" : "#000000"} emissiveIntensity={selectedPart === (side < 0 ? "port wing" : "starboard wing") ? 0.85 : 0} wireframe={wireframe} />
           </mesh>
           <mesh position={[4.25, 0.02, 0.54]} rotation={[0, 0, -0.08]} castShadow>
             <RoundedBox args={[1.25, 0.08, 0.2]} radius={0.012} smoothness={3} />
@@ -293,7 +293,7 @@ function Vessel({ onSelect, wireframe, simulation, usv }: Omit<ModelProps, "plat
         receiveShadow
         onClick={(event) => { event.stopPropagation(); onSelect(usv ? "USV hull" : "ship hull"); }}
       >
-        <meshPhysicalMaterial clearcoat={0.18} clearcoatRoughness={0.42} color={palette.hull} metalness={0.58} roughness={0.38} wireframe={wireframe} />
+        <meshPhysicalMaterial clearcoat={0.22} clearcoatRoughness={0.3} color={selectedPart === (usv ? "USV hull" : "ship hull") ? "#b2eaf0" : palette.hull} metalness={0.72} roughness={0.32} emissive={selectedPart === (usv ? "USV hull" : "ship hull") ? "#126b7c" : "#000000"} emissiveIntensity={selectedPart === (usv ? "USV hull" : "ship hull") ? 0.85 : 0} wireframe={wireframe} />
       </mesh>
       <Part name="main deck" position={[0, 0.02, 0]} scale={[usv ? 2.7 : 3.8, 0.18, 17]} color={palette.deck} onSelect={onSelect} wireframe={wireframe} />
       <Part name="bow deck" position={[0, 0.11, -7.1]} scale={[2.3, 0.12, 2.9]} color="#9aa8aa" onSelect={onSelect} wireframe={wireframe} />
