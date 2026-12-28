@@ -268,11 +268,14 @@ input, select {
   display: grid;
   grid-template-columns: var(--left-width) minmax(0, 1fr) var(--right-width);
   grid-template-rows: 1fr auto;
+  grid-template-areas:
+    "navigation viewport inspector"
+    "navigation dock inspector";
 }
 
 /* ---------- LEFT NAVIGATION ---------- */
 .left-nav {
-  grid-row: 1 / 3;
+  grid-area: navigation;
   background: var(--bg-panel);
   border-right: 1px solid var(--border-subtle);
   display: flex;
@@ -438,6 +441,7 @@ input, select {
 
 /* ---------- CENTRAL VIEWPORT ---------- */
 .viewport-area {
+  grid-area: viewport;
   position: relative;
   background: var(--bg-deep);
   min-width: 0;
@@ -572,7 +576,7 @@ input, select {
 
 /* ---------- RIGHT INSPECTOR ---------- */
 .right-inspector {
-  grid-row: 1 / 3;
+  grid-area: inspector;
   background: var(--bg-panel);
   border-left: 1px solid var(--border-subtle);
   display: flex;
@@ -695,7 +699,7 @@ input, select {
 
 /* ---------- BOTTOM ENGINEERING DOCK ---------- */
 .bottom-dock {
-  grid-column: 2;
+  grid-area: dock;
   background: var(--bg-panel);
   border-top: 1px solid var(--border-subtle);
   display: flex;
@@ -938,6 +942,9 @@ input, select {
   .workspace {
     grid-template-columns: 1fr;
     grid-template-rows: 1fr auto;
+    grid-template-areas:
+      "viewport"
+      "dock";
   }
 
   .left-nav,
@@ -946,7 +953,33 @@ input, select {
   }
 
   .bottom-dock {
-    grid-column: 1;
+    grid-area: dock;
+  }
+
+  .topbar {
+    gap: 8px;
+    padding: 0 10px;
+  }
+
+  .topbar-brand {
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+
+  .topbar-context {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+
+  .context-chip {
+    max-width: 154px;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .topbar-actions {
+    flex: 0 0 auto;
   }
 
   .topbar-context .domain-tabs {
@@ -956,11 +989,78 @@ input, select {
 
 @media (max-width: 560px) {
   :root {
-    --topbar-height: 44px;
+    --topbar-height: 52px;
+  }
+
+  .topbar {
+    gap: 6px;
+    padding: 0 8px;
+  }
+
+  .brand-mark {
+    width: 32px;
+    height: 32px;
+  }
+
+  .brand-text strong {
+    font-size: 12px;
   }
 
   .brand-text span {
     display: none;
+  }
+
+  .context-chip {
+    max-width: 54px;
+    height: 34px;
+    padding: 0 6px;
+    gap: 4px;
+    font-size: 9px;
+  }
+
+  .context-chip .context-name,
+  .context-chip > span[aria-hidden="true"] {
+    display: none;
+  }
+
+  .icon-btn {
+    width: 40px;
+    height: 40px;
+  }
+
+  .topbar-actions {
+    gap: 4px;
+  }
+
+  .viewport-toolbar {
+    top: 8px;
+    left: 8px;
+  }
+
+  .layer-manager {
+    top: 8px;
+    right: 8px;
+    width: 164px;
+  }
+
+  .viewport-status {
+    left: 8px;
+    bottom: 8px;
+    max-width: calc(100% - 16px);
+    overflow: hidden;
+    white-space: nowrap;
+  }
+
+  .camera-presets {
+    right: 8px;
+    bottom: 8px;
+    max-width: calc(100% - 16px);
+    overflow-x: auto;
+  }
+
+  .camera-presets button {
+    min-width: 42px;
+    padding: 0 7px;
   }
 
   .viewport-status {

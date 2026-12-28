@@ -139,12 +139,12 @@ export default function App() {
         </div>
 
         <div className="topbar-context">
-          <div className="context-chip">
-            <span className="dot" />
-            <span>{asset.code}</span>
-            <span style={{ color: "var(--text-muted)" }}>·</span>
-            <span>{asset.name}</span>
-          </div>
+              <div className="context-chip">
+                <span className="dot" />
+                <span>{asset.code}</span>
+                <span aria-hidden="true" style={{ color: "var(--text-muted)" }}>·</span>
+                <span className="context-name">{asset.name}</span>
+              </div>
 
           <div className="domain-tabs" role="tablist" aria-label="Workspace domain">
             {domainOptions.map((opt) => (
