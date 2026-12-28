@@ -65,8 +65,8 @@ export const PLATFORM_REGISTRY: readonly PlatformDefinition[] = [
     },
     components: [
       component("fx-fuselage", "Fuselage", "fuselage", "primary_structure"),
-      component("fx-left-wing", "Port wing", "wing", "primary_structure"),
-      component("fx-right-wing", "Starboard wing", "wing", "primary_structure"),
+      component("fx-left-wing", "Port wing", "port wing", "primary_structure"),
+      component("fx-right-wing", "Starboard wing", "starboard wing", "primary_structure"),
       component("fx-canopy", "Canopy", "cockpit canopy", "other"),
       component("fx-left-intake", "Port intake", "air intake port", "propulsion"),
       component("fx-right-intake", "Starboard intake", "air intake starboard", "propulsion"),
