@@ -14,6 +14,7 @@ import { PlatformModel } from "../models/generators/PlatformModels";
 import { getWorkspacePlatformDefinition } from "../domain/platforms/workspaceAdapter";
 import { useLayerStore } from "../store/layerStore";
 import { useWorkspaceStore, type Platform, type View } from "../store/workspaceStore";
+import { computeStructuralBounds, getPlatformBounds } from "./platformGeometry";
 
 const distances: Record<Platform, number> = { aircraft: 18, uav: 9, vessel: 34, usv: 24, "gripen-e": 18, f35a: 18, mq9b: 22, "quad-uav": 9, frigate: 34, "patrol-vessel": 28 };
 
@@ -160,7 +161,7 @@ function CameraRig() {
   useEffect(() => {
     transitioning.current = true;
     const assembly = scene.getObjectByName("platform-assembly");
-    const bounds = assembly ? new THREE.Box3().setFromObject(assembly) : null;
+    const bounds = assembly ? computeStructuralBounds(assembly) : null;
     const center = bounds?.getCenter(new THREE.Vector3()) ?? new THREE.Vector3(0, 0, 0);
     const size = bounds?.getSize(new THREE.Vector3()) ?? new THREE.Vector3(0, 0, 0);
     const fitDistance = Math.max(distance, size.length() * 1.35);
@@ -213,30 +214,38 @@ function EngineeringOverlays({ maritime, platform }: { maritime: boolean; platfo
   const exploded = useWorkspaceStore((s) => s.exploded);
   const { scene, size } = useThree();
   const compact = size.width <= 560;
-  const [dimensions, setDimensions] = useState<{ width: number; height: number; length: number; center: THREE.Vector3; baseY: number } | null>(null);
+  const [dimensions, setDimensions] = useState<{ span: number; height: number; length: number; center: THREE.Vector3; baseY: number } | null>(null);
   useEffect(() => {
     const frame = window.requestAnimationFrame(() => {
       const assembly = scene.getObjectByName("platform-assembly");
       if (!assembly) return;
-      const bounds = new THREE.Box3().setFromObject(assembly);
-      const center = bounds.getCenter(new THREE.Vector3());
-      const boundsSize = bounds.getSize(new THREE.Vector3());
-      setDimensions({ width: boundsSize.x, height: boundsSize.y, length: boundsSize.z, center, baseY: bounds.min.y - .35 });
+      const bounds = getPlatformBounds(assembly, platform);
+      if (!bounds) {
+        setDimensions(null);
+        return;
+      }
+      setDimensions({
+        span: bounds.span,
+        height: bounds.height,
+        length: bounds.length,
+        center: bounds.center,
+        baseY: bounds.box.min.y - .35,
+      });
     });
     return () => window.cancelAnimationFrame(frame);
   }, [scene, platform]);
-  const width = dimensions?.width ?? 0;
+  const span = dimensions?.span ?? 0;
   const length = dimensions?.length ?? 0;
-  const primaryLabel = maritime ? `APPROX. BEAM ${width.toFixed(1)} m` : ["uav", "mq9b", "quad-uav"].includes(platform) ? `APPROX. SPAN ${width.toFixed(1)} m` : `APPROX. WINGSPAN ${width.toFixed(1)} m`;
+  const primaryLabel = maritime ? `APPROX. BEAM ${span.toFixed(1)} m` : ["uav", "mq9b", "quad-uav"].includes(platform) ? `APPROX. SPAN ${span.toFixed(1)} m` : `APPROX. WINGSPAN ${span.toFixed(1)} m`;
   const lengthLabel = `APPROX. LENGTH ${length.toFixed(1)} m`;
   const heightLabel = dimensions ? `APPROX. HEIGHT ${dimensions.height.toFixed(1)} m` : "";
   return <group name="engineering-overlays">
     {overlays.thrustVector && !maritime && <group><Line points={[[0, -.1, 5.7], [0, -.1, 10.2]]} color="#22d3ee" lineWidth={2} /><Html position={[0, .2, 10.5]} center distanceFactor={18}><span className="scene-callout">THRUST VECTOR · ILLUSTRATIVE</span></Html></group>}
     {(overlays.sensorCone || overlays.radar) && <SensorSweep maritime={maritime} />}
     {overlays.dimensions && !compact && dimensions && <group>
-      <Line points={[[dimensions.center.x - width / 2, dimensions.baseY, dimensions.center.z - length / 2], [dimensions.center.x + width / 2, dimensions.baseY, dimensions.center.z - length / 2]]} color="#22d3ee" lineWidth={1} dashed dashSize={.22} gapSize={.12} />
+      <Line points={[[dimensions.center.x - span / 2, dimensions.baseY, dimensions.center.z - length / 2], [dimensions.center.x + span / 2, dimensions.baseY, dimensions.center.z - length / 2]]} color="#22d3ee" lineWidth={1} dashed dashSize={.22} gapSize={.12} />
       <Line points={[[dimensions.center.x + width / 2 + .6, dimensions.baseY, dimensions.center.z - length / 2], [dimensions.center.x + width / 2 + .6, dimensions.baseY, dimensions.center.z + length / 2]]} color="#22d3ee" lineWidth={1} dashed dashSize={.22} gapSize={.12} />
-      <Html position={[dimensions.center.x, dimensions.baseY + .2, dimensions.center.z - length / 2 - .7]} center distanceFactor={Math.max(14, width * 1.4)}><span className="scene-callout">{primaryLabel}</span></Html>
+      <Html position={[dimensions.center.x, dimensions.baseY + .2, dimensions.center.z - length / 2 - .7]} center distanceFactor={Math.max(14, span * 1.4)}><span className="scene-callout">{primaryLabel}</span></Html>
       <Html position={[dimensions.center.x + width / 2 + 1, dimensions.baseY + .2, dimensions.center.z]} center distanceFactor={Math.max(14, width * 1.4)}><span className="scene-callout">{lengthLabel}</span></Html>
       <Line points={[[dimensions.center.x + width / 2 + 1.15, dimensions.baseY, dimensions.center.z + length / 2 + .65], [dimensions.center.x + width / 2 + 1.15, dimensions.baseY + dimensions.height, dimensions.center.z + length / 2 + .65]]} color="#22d3ee" lineWidth={1} dashed dashSize={.22} gapSize={.12} />
       <Html position={[dimensions.center.x + width / 2 + 1.45, dimensions.center.y, dimensions.center.z + length / 2 + .65]} center distanceFactor={Math.max(14, width * 1.4)}><span className="scene-callout">{heightLabel}</span></Html>
@@ -358,12 +367,35 @@ function World({ onSelect }: { onSelect: (name: string) => void }) {
   </>;
 }
 
+function RenderPerformanceMonitor() {
+  const averageFps = useRef(0);
+  const elapsedSincePublish = useRef(0);
+
+  useFrame((_, delta) => {
+    if (!Number.isFinite(delta) || delta <= 0) return;
+    const instantaneous = Math.min(240, 1 / delta);
+    averageFps.current = averageFps.current === 0
+      ? instantaneous
+      : averageFps.current + 0.16 * (instantaneous - averageFps.current);
+    elapsedSincePublish.current += delta;
+
+    if (elapsedSincePublish.current >= 0.5) {
+      window.dispatchEvent(new CustomEvent("aerovyra:render-fps", {
+        detail: Math.round(averageFps.current),
+      }));
+      elapsedSincePublish.current = 0;
+    }
+  });
+
+  return null;
+}
+
 export default function Scene({ onSelect }: { onSelect: (name: string) => void }) {
   const cameraMode = useWorkspaceStore((s) => s.camera);
   return <Canvas orthographic={cameraMode === "orthographic"} dpr={[1, 1.5]} shadows={{ type: THREE.PCFSoftShadowMap }}
     gl={{ antialias: true, alpha: false, powerPreference: "high-performance" }}
     camera={{ position: [18, 13, -18], fov: 40, near: .1, far: 500, zoom: cameraMode === "orthographic" ? 12 : 1 }}
     onCreated={({ gl }) => { gl.outputColorSpace = THREE.SRGBColorSpace; gl.toneMapping = THREE.ACESFilmicToneMapping; gl.toneMappingExposure = .9; gl.shadowMap.enabled = true; gl.shadowMap.type = THREE.PCFSoftShadowMap; gl.localClippingEnabled = true; }}>
-    <World onSelect={onSelect} /><PostProcessing />
+    <World onSelect={onSelect} /><RenderPerformanceMonitor /><PostProcessing />
   </Canvas>;
 }
