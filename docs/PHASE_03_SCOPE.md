@@ -31,7 +31,7 @@
 ## Acceptance for this increment
 
 - Explainability remains opt-in through Visualization Layers.
-- Every displayed value comes from the platform registry; unavailable metadata is not synthesized.
+- Displayed platform metadata comes from the platform registry; radar contacts are explicitly synthetic, and unavailable platform metadata is not synthesized.
 - The sensor layer does not claim coverage when FOV metadata is absent; validated definitions alone are required to generate a frustum.
 - Scientific field values are rejected unless schema, units, mesh association, value cardinality, source metadata and provenance validate.
 - The existing catalog identities, including FRIGATE-01, are unchanged.
