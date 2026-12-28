@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { PLATFORM_REGISTRY } from "../src/domain/platforms/registry";
+import { PLATFORM_FORWARD_AXIS } from "../src/core/platformGeometry";
 import {
   validatePlatformDefinition,
   validatePlatformRegistry,
@@ -20,6 +21,16 @@ describe("AEROVYRA platform registry", () => {
       "FRIGATE-01",
       "OPV-01",
     ]);
+  });
+
+  it("defines a canonical longitudinal axis for every workspace platform", () => {
+    expect(Object.keys(PLATFORM_FORWARD_AXIS).sort()).toEqual([
+      "aircraft", "f35a", "frigate", "gripen-e", "mq9b",
+      "patrol-vessel", "quad-uav", "usv", "uav", "vessel",
+    ]);
+    expect(Object.values(PLATFORM_FORWARD_AXIS).every((axis) => axis === "+Z" || axis === "-Z")).toBe(true);
+    expect(PLATFORM_REGISTRY).toHaveLength(10);
+    expect(PLATFORM_REGISTRY.map((platform) => platform.id)).toContain("FRIGATE-01");
   });
 
   it("validates every catalog entry", () => {

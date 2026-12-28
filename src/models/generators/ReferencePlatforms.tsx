@@ -99,11 +99,19 @@ function Quad({onSelect,wireframe=false,simulation=false}:Props){
  useFrame(({clock})=>{if(root.current)root.current.position.y=simulation?1.2+Math.sin(clock.elapsedTime*1.4)*.09:0;});
  return <group ref={root} name="quadcopter reconnaissance UAV reference-inspired">
   <Part name="central avionics fuselage" position={[0,0,0]} scale={[.95,.48,.95]} onSelect={onSelect} wireframe={wireframe}/>
-  {([[1,1],[-1,1],[1,-1],[-1,-1]] as const).map(([x,z],i)=><group key={i} position={[x*1.55,0,z*1.55]}>
-   <Part name={"carbon arm "+(i+1)} position={[0,0,0]} scale={[2.45,.12,.16]} rotation={[0,x*z*Math.PI/4,0]} color={dark} onSelect={onSelect} wireframe={wireframe}/>
-   <Part name={"motor "+(i+1)} position={[0,.15,0]} scale={[.32,.25,.32]} color={edge} onSelect={onSelect} wireframe={wireframe}/>
-   <Part name={"rotor "+(i+1)} position={[0,.3,0]} scale={[1.15,.025,.08]} color={metal} onSelect={onSelect} wireframe={wireframe}/>
-  </group>)}
+  {([[1,1],[-1,1],[1,-1],[-1,-1]] as const).map(([x,z],i)=>{
+   const podX=x*1.55;
+   const podZ=z*1.35;
+   const armLength=Math.hypot(1.55,1.35)+.3;
+   return <group key={i}>
+    <Part name={"carbon arm "+(i+1)} position={[x*.775,0,z*.675]} scale={[armLength,.14,.18]}
+      rotation={[0,Math.atan2(-z,x),0]} color={dark} onSelect={onSelect} wireframe={wireframe}/>
+    <Part name={"motor "+(i+1)} position={[podX,.15,podZ]} scale={[.34,.26,.34]}
+      color={edge} onSelect={onSelect} wireframe={wireframe}/>
+    <Part name={"rotor "+(i+1)} position={[podX,.3,podZ]} scale={[1.15,.025,.08]}
+      rotation={[0,Math.atan2(-z,x),0]} color={metal} onSelect={onSelect} wireframe={wireframe}/>
+   </group>;
+  })}
   <Part name="EO IR gimbal" position={[0,-.45,-.55]} scale={[.48,.42,.48]} color={glass} onSelect={onSelect} wireframe={wireframe}/>
   <Part name="battery module" position={[0,-.32,.48]} scale={[.55,.24,.72]} color={dark} onSelect={onSelect} wireframe={wireframe}/>
  </group>;
@@ -112,28 +120,52 @@ function Quad({onSelect,wireframe=false,simulation=false}:Props){
 function Ship({id,onSelect,wireframe=false,simulation=false}:Props){
  const root=useRef<THREE.Group>(null); const patrol=id==="patrol-vessel";
  useFrame(({clock})=>{if(root.current){root.current.position.y=simulation?Math.sin(clock.elapsedTime*.8)*.06:0;root.current.rotation.z=simulation?Math.sin(clock.elapsedTime*.4)*.008:0;}});
- const hull=useMemo(()=>{const s=new THREE.Shape();s.moveTo(0,-11);s.lineTo(1.35,-8);s.lineTo(1.85,-3);s.lineTo(1.9,6.5);s.lineTo(1.35,10);s.lineTo(-1.35,10);s.lineTo(-1.9,6.5);s.lineTo(-1.85,-3);s.lineTo(-1.35,-8);s.closePath();const g=new THREE.ExtrudeGeometry(s,{depth:.95,bevelEnabled:true,bevelSegments:3,bevelSize:.13,bevelThickness:.12});g.rotateX(Math.PI/2);g.computeVertexNormals();return g;},[]);
+ const hull=useMemo(()=>{
+  const s=new THREE.Shape();
+  s.moveTo(0,-11);s.lineTo(1.05,-9.4);s.lineTo(1.52,-5.5);s.lineTo(1.82,4.8);
+  s.lineTo(1.55,8.2);s.lineTo(.95,10);s.lineTo(0,10.65);s.lineTo(-.95,10);
+  s.lineTo(-1.55,8.2);s.lineTo(-1.82,4.8);s.lineTo(-1.52,-5.5);s.lineTo(-1.05,-9.4);s.closePath();
+  const g=new THREE.ExtrudeGeometry(s,{depth:.95,bevelEnabled:true,bevelSegments:5,bevelSize:.16,bevelThickness:.14});
+  g.rotateX(Math.PI/2);g.computeVertexNormals();return g;
+ },[]);
+ const deck=useMemo(()=>{
+  const s=new THREE.Shape();
+  s.moveTo(0,-10.6);s.lineTo(1.0,-9.1);s.lineTo(1.42,-5.3);s.lineTo(1.68,4.8);
+  s.lineTo(1.43,8.1);s.lineTo(.86,9.75);s.lineTo(0,10.25);s.lineTo(-.86,9.75);
+  s.lineTo(-1.43,8.1);s.lineTo(-1.68,4.8);s.lineTo(-1.42,-5.3);s.lineTo(-1.0,-9.1);s.closePath();
+  const g=new THREE.ExtrudeGeometry(s,{depth:.18,bevelEnabled:true,bevelSegments:3,bevelSize:.07,bevelThickness:.04});
+  g.rotateX(Math.PI/2);g.computeVertexNormals();return g;
+ },[]);
  return <group ref={root} name={patrol?"offshore patrol vessel reference-inspired":"multi-role frigate reference-inspired"}>
-  <mesh name="ship hull" geometry={hull} position={[0,-.42,0]} castShadow onClick={e=>{e.stopPropagation();onSelect("ship hull");}}><meshPhysicalMaterial color="#344e5d" metalness={.42} roughness={.55} wireframe={wireframe}/></mesh>
-  <Part name="main deck" position={[0,.08,0]} scale={[3.65,.18,19]} color="#829198" onSelect={onSelect} wireframe={wireframe}/>
-  <Part name="foredeck" position={[0,.2,-7.5]} scale={[2.65,.12,4.2]} color="#9aa8aa" onSelect={onSelect} wireframe={wireframe}/>
-  <Part name="bridge superstructure" position={[0,1.05,-2.5]} scale={[2.25,1.85,3.15]} color="#9aa7aa" onSelect={onSelect} wireframe={wireframe}/>
-  <Part name="bridge glazing" position={[0,1.72,-4.12]} scale={[1.92,.42,.08]} color={glass} onSelect={onSelect} wireframe={wireframe}/>
-  <Part name="integrated sensor mast" position={[0,2.55,-2.25]} scale={[.18,2.15,.18]} color={edge} onSelect={onSelect} wireframe={wireframe}/>
-  <Part name="radar panel" position={[0,3.78,-2.25]} scale={[1.05,.38,.34]} color={dark} onSelect={onSelect} wireframe={wireframe}/>
-  <Part name="communications dome" position={[.58,3.2,-1.75]} scale={[.42,.42,.42]} color={edge} onSelect={onSelect} wireframe={wireframe}/>
+  <mesh name="ship hull" geometry={hull} position={[0,0,0]} castShadow receiveShadow
+   onClick={e=>{e.stopPropagation();onSelect("ship hull");}}>
+   <meshPhysicalMaterial color="#344e5d" metalness={.48} roughness={.48} wireframe={wireframe}/>
+  </mesh>
+  <mesh name="main deck" geometry={deck} position={[0,.18,0]} castShadow receiveShadow
+   onClick={e=>{e.stopPropagation();onSelect("main deck");}}>
+   <meshPhysicalMaterial color="#829198" metalness={.48} roughness={.48} clearcoat={.2} wireframe={wireframe}/>
+  </mesh>
+  <Part name="foredeck" position={[0,.2,-7.5]} scale={[2.55,.12,4.2]} color="#9aa8aa" onSelect={onSelect} wireframe={wireframe}/>
+  <Part name="port deck bulwark" position={[-1.56,.28,.1]} scale={[.09,.28,15.8]} color="#627985" onSelect={onSelect} wireframe={wireframe}/>
+  <Part name="starboard deck bulwark" position={[1.56,.28,.1]} scale={[.09,.28,15.8]} color="#627985" onSelect={onSelect} wireframe={wireframe}/>
+  <Part name="bridge superstructure" position={[0,1.02,-2.55]} scale={[2.12,1.62,2.95]} color="#9aa7aa" onSelect={onSelect} wireframe={wireframe}/>
+  <Part name="bridge roof" position={[0,1.88,-2.55]} scale={[2.24,.13,3.05]} color="#6d818a" onSelect={onSelect} wireframe={wireframe}/>
+  <Part name="bridge glazing" position={[0,1.52,-4.08]} scale={[1.86,.42,.08]} color={glass} onSelect={onSelect} wireframe={wireframe}/>
+  <Part name="integrated sensor mast" position={[0,2.55,-2.25]} scale={[.16,1.75,.16]} color={edge} onSelect={onSelect} wireframe={wireframe}/>
+  <Part name="radar panel" position={[0,3.58,-2.25]} scale={[.92,.32,.3]} color={dark} onSelect={onSelect} wireframe={wireframe}/>
+  <Part name="communications dome" position={[.58,3.05,-1.75]} scale={[.4,.4,.4]} color={edge} onSelect={onSelect} wireframe={wireframe}/>
   {patrol ? <>
-   <Part name="aft mission deck" position={[0,.22,6.2]} scale={[3.2,.12,5.2]} color="#687d87" onSelect={onSelect} wireframe={wireframe}/>
-   <Part name="mission container" position={[0,.82,5.5]} scale={[1.65,1.05,2.1]} color={dark} onSelect={onSelect} wireframe={wireframe}/>
+   <Part name="aft mission deck" position={[0,.22,6.2]} scale={[3.0,.12,5.0]} color="#687d87" onSelect={onSelect} wireframe={wireframe}/>
+   <Part name="mission container" position={[0,.78,5.5]} scale={[1.55,.92,2.0]} color={dark} onSelect={onSelect} wireframe={wireframe}/>
    <Part name="deck gun mount" position={[0,.48,-8.5]} scale={[.72,.55,.72]} color={edge} onSelect={onSelect} wireframe={wireframe}/>
    <Part name="navigation mast" position={[0,2.5,-3.2]} scale={[.1,1.1,.1]} color={edge} onSelect={onSelect} wireframe={wireframe}/>
   </> : <>
-   <Part name="aft flight deck" position={[0,.22,7]} scale={[3.5,.12,4.6]} color="#657b84" onSelect={onSelect} wireframe={wireframe}/>
-   <Part name="helicopter hangar" position={[0,.78,4.4]} scale={[2.55,1.12,2.4]} color="#71868f" onSelect={onSelect} wireframe={wireframe}/>
+   <Part name="aft flight deck" position={[0,.22,7]} scale={[3.3,.12,4.6]} color="#657b84" onSelect={onSelect} wireframe={wireframe}/>
+   <Part name="helicopter hangar" position={[0,.78,4.4]} scale={[2.42,1.02,2.3]} color="#71868f" onSelect={onSelect} wireframe={wireframe}/>
    <Part name="VLS deck module" position={[0,.38,-7.15]} scale={[1.8,.38,1.9]} color={dark} onSelect={onSelect} wireframe={wireframe}/>
    <Part name="naval gun mount" position={[0,.52,-9]} scale={[.82,.52,.82]} color={edge} onSelect={onSelect} wireframe={wireframe}/>
-   <Part name="port RHIB" position={[-1.58,.5,1.5]} scale={[.36,.34,1.35]} color={dark} onSelect={onSelect} wireframe={wireframe}/>
-   <Part name="starboard RHIB" position={[1.58,.5,1.5]} scale={[.36,.34,1.35]} color={dark} onSelect={onSelect} wireframe={wireframe}/>
+   <Part name="port RHIB" position={[-1.48,.5,1.5]} scale={[.34,.32,1.25]} color={dark} onSelect={onSelect} wireframe={wireframe}/>
+   <Part name="starboard RHIB" position={[1.48,.5,1.5]} scale={[.34,.32,1.25]} color={dark} onSelect={onSelect} wireframe={wireframe}/>
   </>}
  </group>;
 }
