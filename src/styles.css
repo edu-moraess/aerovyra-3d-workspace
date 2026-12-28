@@ -54,8 +54,8 @@
 
   /* Layout */
   --topbar-height: 48px;
-  --left-width: 248px;
-  --right-width: 268px;
+  --left-width: 280px;
+  --right-width: 300px;
   --bottom-height: 132px;
 
   /* Motion */
@@ -928,32 +928,104 @@ input, select {
 }
 
 /* ==========================================================================
-   RESPONSIVE
+   RESPONSIVE WORKBENCH — desktop grid, tablet/mobile slide-over panels
    ========================================================================== */
-
-@media (max-width: 1100px) {
-  :root {
-    --left-width: 200px;
-    --right-width: 220px;
-  }
+.mobile-workbench-nav,
+.drawer-backdrop {
+  display: none;
 }
 
-@media (max-width: 860px) {
+@media (max-width: 1279px) {
+  :root {
+    --mobile-nav-height: 48px;
+  }
+
   .workspace {
-    grid-template-columns: 1fr;
-    grid-template-rows: 1fr auto;
+    position: relative;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto var(--mobile-nav-height);
     grid-template-areas:
       "viewport"
-      "dock";
+      "dock"
+      "mobile-nav";
   }
 
   .left-nav,
   .right-inspector {
-    display: none;
+    position: fixed;
+    top: var(--topbar-height);
+    bottom: calc(var(--mobile-nav-height) + env(safe-area-inset-bottom, 0px));
+    width: min(82vw, 320px);
+    display: flex;
+    z-index: 62;
+    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.48);
+    transition: transform 220ms var(--ease), visibility 220ms var(--ease);
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  .left-nav {
+    left: 0;
+    transform: translateX(-105%);
+    border-right: 1px solid var(--border-strong);
+  }
+
+  .right-inspector {
+    right: 0;
+    transform: translateX(105%);
+    border-left: 1px solid var(--border-strong);
+  }
+
+  .left-nav.drawer-open,
+  .right-inspector.drawer-open {
+    transform: translateX(0);
+    visibility: visible;
+    pointer-events: auto;
+  }
+
+  .drawer-backdrop {
+    display: block;
+    position: fixed;
+    inset: var(--topbar-height) 0 calc(var(--mobile-nav-height) + env(safe-area-inset-bottom, 0px));
+    z-index: 61;
+    background: rgba(2, 8, 13, 0.62);
+    backdrop-filter: blur(2px);
+  }
+
+  .mobile-workbench-nav {
+    grid-area: mobile-nav;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: stretch;
+    min-width: 0;
+    padding: 4px 8px calc(4px + env(safe-area-inset-bottom, 0px));
+    background: var(--bg-elevated);
+    border-top: 1px solid var(--border-default);
+    z-index: 65;
+  }
+
+  .mobile-workbench-nav button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-width: 0;
+    border-radius: 4px;
+    color: var(--text-tertiary);
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .mobile-workbench-nav button.active {
+    color: var(--accent-cyan);
+    background: var(--bg-active);
+    box-shadow: inset 0 0 0 1px var(--border-focus);
   }
 
   .bottom-dock {
-    grid-area: dock;
+    max-height: 148px;
   }
 
   .topbar {
@@ -981,15 +1053,18 @@ input, select {
   .topbar-actions {
     flex: 0 0 auto;
   }
-
-  .topbar-context .domain-tabs {
-    display: none;
-  }
 }
 
-@media (max-width: 560px) {
+@media (max-width: 767px) {
   :root {
     --topbar-height: 52px;
+    --mobile-nav-height: 52px;
+  }
+
+  html, body, #root {
+    min-height: 100%;
+    height: 100%;
+    height: 100dvh;
   }
 
   .topbar {
@@ -1023,13 +1098,21 @@ input, select {
     display: none;
   }
 
-  .icon-btn {
-    width: 40px;
-    height: 40px;
-  }
-
   .topbar-actions {
     gap: 4px;
+  }
+
+  .icon-btn {
+    width: 36px;
+    height: 36px;
+  }
+
+  .topbar-context .domain-tabs {
+    display: none;
+  }
+
+  .viewport-area {
+    min-height: 0;
   }
 
   .viewport-toolbar {
@@ -1040,7 +1123,7 @@ input, select {
   .layer-manager {
     top: 8px;
     right: 8px;
-    width: 164px;
+    width: min(164px, 46vw);
   }
 
   .viewport-status {
@@ -1049,6 +1132,12 @@ input, select {
     max-width: calc(100% - 16px);
     overflow: hidden;
     white-space: nowrap;
+    font-size: 8px;
+  }
+
+  .viewport-status .sep,
+  .viewport-status span:nth-of-type(n+4) {
+    display: none;
   }
 
   .camera-presets {
@@ -1059,12 +1148,77 @@ input, select {
   }
 
   .camera-presets button {
-    min-width: 42px;
-    padding: 0 7px;
+    min-width: 38px;
+    padding: 0 6px;
   }
 
-  .viewport-status {
+  .bottom-dock {
+    max-height: 116px;
+  }
+
+  .dock-tabs {
+    height: 28px;
+    flex-basis: 28px;
+    padding: 0 6px;
+  }
+
+  .dock-tab {
+    height: 24px;
+    padding: 0 8px;
     font-size: 8px;
+  }
+
+  .dock-content {
+    padding: 6px;
+    gap: 5px;
+  }
+
+  .telemetry-row {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(104px, 1fr);
+    grid-template-columns: unset;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .telemetry-row::-webkit-scrollbar {
+    display: none;
+  }
+
+  .metric-card {
+    padding: 5px 7px;
+    gap: 1px;
+  }
+
+  .metric-card strong {
+    font-size: 13px;
+  }
+
+  .metric-card em {
+    font-size: 8px;
+  }
+
+  .dock-actions {
+    gap: 6px;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    white-space: nowrap;
+    scrollbar-width: none;
+  }
+
+  .dock-actions .clock {
+    font-size: 9px;
+  }
+
+  .dock-actions .sim-btn,
+  .dock-actions select {
+    flex: 0 0 auto;
+  }
+
+  .dock-actions .disclaimer {
+    display: none;
   }
 }
 
