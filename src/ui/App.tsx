@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import LayerManager from "./panels/LayerManager";
 import {
-  Activity, Anchor, Box, Command, Compass, Layers3, Menu, Moon, Pause,
-  Plane, Play, RadioTower, ScanEye, Settings2, Ship, SlidersHorizontal,
+  Activity, Anchor, Box, Command, Compass, Layers3, Menu, Moon,
+  Plane, RadioTower, ScanEye, Settings2, Ship, SlidersHorizontal,
   Sun, Waves, X, Maximize2, RotateCcw
 } from "lucide-react";
 import Scene from "../core/Scene";
@@ -47,7 +47,6 @@ export default function App() {
   const [drawer, setDrawer] = useState<"library" | "inspector" | null>(null);
   const [selected, setSelected] = useState("Select a subsystem");
   const [fps, setFps] = useState(0);
-  const [seconds, setSeconds] = useState(0);
   const [activeProject, setActiveProject] = useState<(typeof portfolioProjects)[number] | null>(null);
   const platform = useWorkspaceStore((s) => s.platform);
   const domain = useWorkspaceStore((s) => s.domain);
@@ -58,10 +57,10 @@ export default function App() {
   const camera = useWorkspaceStore((s) => s.camera);
   const setCamera = useWorkspaceStore((s) => s.setCamera);
   const display = useWorkspaceStore((s) => s.display);
+  const viewMode = useWorkspaceStore((s) => s.viewMode);
   const setDisplay = useWorkspaceStore((s) => s.setDisplay);
   const setView = useWorkspaceStore((s) => s.setView);
   const simulation = useWorkspaceStore((s) => s.simulation);
-  const setSimulation = useWorkspaceStore((s) => s.setSimulation);
   const night = useWorkspaceStore((s) => s.night);
   const setNight = useWorkspaceStore((s) => s.setNight);
   const asset = assets.find((item) => item.id === platform)!;
@@ -84,12 +83,6 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (!simulation) return;
-    const intervalId = window.setInterval(() => setSeconds((value) => value + 1), 1000);
-    return () => clearInterval(intervalId);
-  }, [simulation]);
-
-  useEffect(() => {
     if (!activeProject) return;
     const closeOnEscape = (event: KeyboardEvent) => {
       if (event.key === "Escape") setActiveProject(null);
@@ -98,7 +91,6 @@ export default function App() {
     return () => window.removeEventListener("keydown", closeOnEscape);
   }, [activeProject]);
 
-  const time = String(Math.floor(seconds / 60)).padStart(2, "0") + ":" + String(seconds % 60).padStart(2, "0");
   const choose = (next: Platform) => {
     setPlatform(next);
     setSelected("Select a subsystem");
@@ -181,7 +173,7 @@ export default function App() {
           </div>
           <div className="viewport">
             <Scene onSelect={(part) => { setSelected(part); setSelectedPart(part); }} />
-            <div className="hud"><b>{asset.domain}</b><strong>{asset.name}</strong><small>{asset.desc}</small></div>
+            <div className="hud"><b>{domain === "model" ? "MODEL SPACE" : asset.domain}</b><strong>{domain === "model" ? "FIGHTER-001" : asset.name}</strong><small>{asset.desc}</small></div>
 
             <LayerManager />
             <EngineeringWorkbench />
@@ -196,7 +188,7 @@ export default function App() {
           <label>SELECTED COMPONENT</label><p className="selected">{selectedPart ?? selected}</p>
           <label>PLATFORM PROFILE</label>
           <p className="prop">DOMAIN <b>{asset.domain}</b></p>
-          <p className="prop">RENDER <b>{useWorkspaceStore.getState().viewMode.toUpperCase()}</b></p>
+          <p className="prop">RENDER <b>{viewMode.toUpperCase()}</b></p>
           <p className="prop">CAMERA <b>{camera.toUpperCase()}</b></p>
           <p className="prop">SIMULATION <b>{simulation ? "RUNNING" : "STANDBY"}</b></p>
           <label>COMPONENT INSPECTION · CONCEPTUAL</label>
@@ -208,15 +200,6 @@ export default function App() {
           <label>LAB STATUS</label>
           <p className="disclaimer">Student portfolio demonstrator. Synthetic telemetry and visual-only scenarios. Not connected to operational systems.</p>
         </aside>
-      </div>
-
-      <div className="simdock">
-        <span className={simulation ? "pulse" : ""} />
-        <div><b>{simulation ? "SCENARIO ACTIVE" : "SIMULATION CONTROL"}</b><small>{simulation ? "VISUAL SCENARIO · " + time : "READY TO INITIALIZE"}</small></div>
-        <button className={simulation ? "pause" : ""} onClick={() => { setSimulation(!simulation); if (!simulation) setSeconds(0); }}>
-          {simulation ? <Pause size={16} /> : <Play size={16} />} {simulation ? "PAUSE SCENARIO" : "INITIALIZE SIMULATION"}
-        </button>
-        <em>TRAINING ENVIRONMENT · NON-OPERATIONAL</em>
       </div>
 
       <nav className="mobilenav">
