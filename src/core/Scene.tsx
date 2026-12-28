@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
 import * as T from "three";
@@ -18,6 +18,27 @@ const platformCatalogId: Record<Platform, string> = {
   usv: "USV-03",
 };
 
+function clamp01(value: number) { return Math.max(0, Math.min(1, value)); }
+function Atmosphere({ night, sea }: { night: boolean; sea: boolean }) {
+  const geometry = useMemo(() => {
+    const sphere = new T.SphereGeometry(240, 40, 24);
+    const positions = sphere.attributes.position;
+    const colors: number[] = [];
+    const zenith = new T.Color(night ? '#07121e' : sea ? '#3d7186' : '#607d8b');
+    const horizon = new T.Color(night ? '#172d3b' : sea ? '#9ab8c1' : '#a5b3b5');
+    const low = new T.Color(night ? '#111d28' : sea ? '#496c79' : '#5c6b6d');
+    const color = new T.Color();
+    for (let i = 0; i < positions.count; i += 1) {
+      const y = positions.getY(i) / 240;
+      color.copy(horizon).lerp(zenith, clamp01((y + 0.08) / 0.92));
+      if (y < -0.08) color.copy(low).lerp(horizon, clamp01((y + 1) / 0.92));
+      colors.push(color.r, color.g, color.b);
+    }
+    sphere.setAttribute('color', new T.Float32BufferAttribute(colors, 3));
+    return sphere;
+  }, [night, sea]);
+  return <mesh geometry={geometry} renderOrder={-10}><meshBasicMaterial vertexColors side={T.BackSide} depthWrite={false} fog={false} /></mesh>;
+}
 function Ocean({ night }: { night: boolean }) {
   const ref = useRef<T.Mesh>(null);
   useFrame(({ clock }) => {
@@ -34,7 +55,7 @@ function Ocean({ night }: { night: boolean }) {
       <meshStandardMaterial
         color={night ? "#071a29" : "#17485d"}
         metalness={0.5}
-        roughness={0.35}
+        roughness={0.24}
       />
     </mesh>
   );
@@ -88,23 +109,17 @@ function SensorMarkers({ onSelect }: { onSelect: (name: string) => void }) {
   return (
     <group name="illustrative-sensor-markers">
       {definition.sensors.map((sensor) => (
-        <mesh
-          key={sensor.id}
-          name={sensor.id}
-          position={sensor.position}
-          onClick={(event) => {
-            event.stopPropagation();
-            onSelect(`Sensor · ${sensor.id}`);
-          }}
-        >
-          <sphereGeometry args={[0.18, 16, 12]} />
-          <meshStandardMaterial
-            color="#62d2e5"
-            emissive="#1a7288"
-            emissiveIntensity={0.8}
-            roughness={0.3}
-          />
-        </mesh>
+        <group key={sensor.id} position={sensor.position}>
+          <mesh name={sensor.id} onClick={(event) => { event.stopPropagation(); onSelect('Sensor · ' + sensor.id); }}>
+            <sphereGeometry args={[0.16, 20, 16]} />
+            <meshStandardMaterial color='#62d2e5' emissive='#1a7288' emissiveIntensity={1.1} roughness={0.25} metalness={0.35} />
+          </mesh>
+          <mesh rotation={[Math.PI / 2, 0, 0]}>
+            <torusGeometry args={[0.29, 0.018, 6, 32]} />
+            <meshBasicMaterial color='#62d2e5' transparent opacity={0.72} />
+          </mesh>
+          <mesh><sphereGeometry args={[0.035, 8, 8]} /><meshBasicMaterial color='#d8fbff' /></mesh>
+        </group>
       ))}
     </group>
   );
@@ -135,11 +150,18 @@ function World({ onSelect }: { onSelect: (name: string) => void }) {
       <hemisphereLight args={["#c6dce6", "#263c46", 1]} />
       <directionalLight
         position={[16, 22, -12]}
-        intensity={night ? 1.2 : 2.3}
+        intensity={night ? 1.35 : 2.6}
         castShadow
         shadow-mapSize={[2048, 2048]}
+        shadow-camera-near={1}
+        shadow-camera-far={180}
+        shadow-camera-left={-55}
+        shadow-camera-right={55}
+        shadow-camera-top={55}
+        shadow-camera-bottom={-55}
       />
-      <pointLight position={[-12, 8, 12]} intensity={0.65} color="#5eafca" />
+      <pointLight position={[-12, 8, 12]} intensity={0.75} color="#5eafca" />
+      <pointLight position={[10, 4, 8]} intensity={0.32} color="#d4e6ec" />
 
       {layers["domain-context"] && sea ? (
         <>
