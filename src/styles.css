@@ -177,10 +177,13 @@ input, select {
   min-width: 0;
 }
 
-.context-chip {
+ .context-chip {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  min-width: 0;
+  max-width: min(40vw, 420px);
+  flex: 0 1 auto;
   height: 26px;
   padding: 0 10px;
   background: var(--bg-panel);
@@ -189,6 +192,18 @@ input, select {
   font-family: var(--font-mono);
   font-size: 10px;
   color: var(--text-secondary);
+}
+
+.context-chip > span:not(.dot):not(.context-name) {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.context-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .context-chip .dot {
@@ -534,8 +549,9 @@ input, select {
   background: var(--border-default);
 }
 
-.viewport-status strong {
+ .viewport-status strong {
   color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
   font-weight: 500;
 }
 
@@ -638,8 +654,9 @@ input, select {
   color: var(--text-tertiary);
 }
 
-.prop-value {
+ .prop-value {
   font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 11px;
   color: var(--text-primary);
   text-align: right;
@@ -773,8 +790,9 @@ input, select {
   text-transform: uppercase;
 }
 
-.metric-card strong {
+ .metric-card strong {
   font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 16px;
   font-weight: 500;
   color: var(--text-primary);
@@ -1074,7 +1092,7 @@ input, select {
   }
 
   .context-chip {
-    max-width: 154px;
+    max-width: min(40vw, 320px);
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
@@ -1082,6 +1100,31 @@ input, select {
 
   .topbar-actions {
     flex: 0 0 auto;
+  }
+}
+
+@media (max-width: 1023px) {
+  .workspace {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto var(--mobile-nav-height);
+    grid-template-areas:
+      "viewport"
+      "dock"
+      "mobile-nav";
+  }
+
+  .left-nav,
+  .right-inspector {
+    width: min(88vw, 340px);
+  }
+
+  .viewport-area {
+    min-width: 0;
+    min-height: 0;
+  }
+
+  .mobile-workbench-nav {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
@@ -1116,7 +1159,7 @@ input, select {
   }
 
   .context-chip {
-    max-width: 54px;
+    max-width: min(42vw, 156px);
     height: 34px;
     padding: 0 6px;
     gap: 4px;
