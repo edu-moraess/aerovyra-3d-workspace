@@ -19,15 +19,15 @@
 - The UAV-02 catalog includes exactly one illustrative FOV fixture (48° × 32°, 40 m) so the frustum can be exercised in the 3D workspace. Its provenance label explicitly marks it illustrative; it is not an OEM sensor specification, calibrated range, or measured coverage. Other sensor entries remain marker-only.
 - The `scientific-field.v1` importer accepts an AEROVYRA JSON envelope (32 MiB limit), validates schema, mesh association, vertex/cell cardinality, scalar/vector3 component counts, units, coordinate frame, solver metadata, source filename, SHA-256 of the canonical values payload and provenance.
 - The FIELDS dock imports a field into the current browser session, verifies the payload checksum, displays provenance/solver metadata and provides manual display min/max controls with an auto-range reset. The Physics & Engineering visualization layer is now a foundation capability, opt-in through Visualization Layers.
-- Vertex-associated scalar fields are rendered on an unique exact mesh-node name match only when the model's position-attribute count equals the declared entity count. Vector3 fields are visualized by magnitude. The overlay has a provenance callout, a min/max color-bar legend and a blue-to-red relative color ramp. Display-range clipping is supported; non-finite values are rejected at import rather than silently interpolated.
+- Vertex-associated scalar fields render only when the mesh-node name is unique, the position-attribute count matches, and the declared SHA-256 geometry fingerprint matches the ordered XYZ positions plus index topology. Vertex-count-only matches are rejected to prevent applying values to reordered or topologically different geometry. Vector3 fields are visualized by magnitude. The overlay has a provenance callout, a min/max color-bar legend and a blue-to-red relative color ramp. Display-range clipping is supported; non-finite values are rejected at import rather than silently interpolated.
 - Cell-associated datasets are validated and retained for inspection, but are not rendered. There is no VTK/VTU/CGNS/Ensight parser, no solver integration, and no automatic mesh remapping. A successful checksum establishes payload integrity only, not engineering validity.
 - No real sensor feed, navigation feed, or operational telemetry adapter is introduced here.
 
 ## Next engineering gates
 
 1. Add integration fixtures to exercise FOV geometry against real platform transforms and representative GLB/procedural model frames.
-2. Add a scientific file parser and import workflow that verifies source checksums and binds fields to the correct mesh.
-3. Add a deterministic scalar-field renderer with legend, range controls, missing-value handling, and provenance disclosure.
+2. Add VTK/VTU and CGNS adapters with explicit support boundaries, source checksums and topology-aware binding.
+3. Add cell-associated rendering with explicit cell connectivity, missing-value policies and optional percentile clipping.
 4. Add comparative scenarios and report export only after their underlying data contracts are stable.
 
 ## Acceptance for this increment
@@ -36,5 +36,5 @@
 - Displayed platform metadata comes from the platform registry; radar contacts are explicitly synthetic, and unavailable platform metadata is not synthesized.
 - The sensor layer does not claim coverage when FOV metadata is absent; validated definitions alone are required to generate a frustum.
 - Scientific field values are rejected unless schema, units, mesh association, value cardinality, source metadata and provenance validate; imported payload checksum is verified before it enters session state.
-- Vertex fields render only on exact mesh-node and vertex-count matches. Cell-associated fields remain metadata-only.
+- Vertex fields render only on unique mesh-node, vertex-count and exact geometry-fingerprint matches. Cell-associated fields remain metadata-only.
 - The existing catalog identities, including FRIGATE-01, are unchanged.
