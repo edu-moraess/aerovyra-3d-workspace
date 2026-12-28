@@ -19,6 +19,7 @@ import Scene from "../core/Scene";
 import EngineeringWorkbench from "./EngineeringWorkbench";
 import AssemblyTree from "./AssemblyTree";
 import LayerManager from "./panels/LayerManager";
+import ProvenanceDisclosure from "./panels/ProvenanceDisclosure";
 import { getWorkspacePlatformDefinition } from "../domain/platforms/workspaceAdapter";
 import { useWorkspaceStore, type Platform, type Domain } from "../store/workspaceStore";
 
@@ -109,18 +110,22 @@ export default function App() {
   const setTimeScale = useWorkspaceStore((s) => s.setTimeScale);
   const [timelineIndex, setTimelineIndex] = useState(-1);
   const [timelinePlaying, setTimelinePlaying] = useState(false);
-  const [timelineSnapshot, setTimelineSnapshot] = useState<typeof simulationState.telemetryHistory | null>(null);
-  const timelineSamples = timelineSnapshot ?? simulationState.telemetryHistory;
-  const timelineLengthRef = useRef(timelineSamples.length);
-  timelineLengthRef.current = timelineSamples.length;
+  const timelineCursorSequence = useWorkspaceStore((s) => s.timelineCursorSequence);
+  const setTimelineCursorSequence = useWorkspaceStore((s) => s.setTimelineCursorSequence);
+  const timelineSamples = simulationState.telemetryHistory;
+  const timelineSamplesRef = useRef(timelineSamples);
+  const timelineIndexRef = useRef(timelineIndex);
+  timelineSamplesRef.current = timelineSamples;
+  timelineIndexRef.current = timelineIndex;
   const displayedTimelineIndex = timelineSamples.length === 0
     ? -1
-    : timelineIndex < 0
+    : timelineCursorSequence === null
       ? timelineSamples.length - 1
-      : Math.min(timelineIndex, timelineSamples.length - 1);
+      : Math.max(0, timelineSamples.findIndex((sample) => sample.sequence === timelineCursorSequence));
   const timelineSample = displayedTimelineIndex >= 0
     ? timelineSamples[displayedTimelineIndex]
     : undefined;
+  const telemetryDisplaySample = timelineSample ?? simulationState;
 
   const asset = platforms.find((p) => p.id === platform)!;
   const platformDefinition = getWorkspacePlatformDefinition(platform);
@@ -151,27 +156,33 @@ export default function App() {
 
   useEffect(() => {
     setTimelinePlaying(false);
-    setTimelineSnapshot(null);
+    setTimelineCursorSequence(null);
     setTimelineIndex(-1);
-  }, [platform]);
+  }, [platform, setTimelineCursorSequence]);
 
   useEffect(() => {
     if (!timelinePlaying) return;
     const interval = window.setInterval(() => {
-      setTimelineIndex((current) => {
-        const lastIndex = timelineLengthRef.current - 1;
-        if (lastIndex < 0) return -1;
-        return Math.min(current < 0 ? 0 : current + 1, lastIndex);
-      });
+      const samples = timelineSamplesRef.current;
+      const lastIndex = samples.length - 1;
+      if (lastIndex < 0) return;
+      const nextIndex = Math.min(timelineIndexRef.current < 0 ? 0 : timelineIndexRef.current + 1, lastIndex);
+      setTimelineIndex(nextIndex);
+      setTimelineCursorSequence(samples[nextIndex].sequence);
     }, 500);
     return () => window.clearInterval(interval);
-  }, [timelinePlaying]);
+  }, [timelinePlaying, setTimelineCursorSequence]);
 
   useEffect(() => {
+    if (timelineCursorSequence !== null && timelineSamples.length > 0 &&
+      !timelineSamples.some((sample) => sample.sequence === timelineCursorSequence)) {
+      setTimelineIndex(0);
+      setTimelineCursorSequence(timelineSamples[0].sequence);
+    }
     if (timelinePlaying && timelineSamples.length > 0 && displayedTimelineIndex >= timelineSamples.length - 1) {
       setTimelinePlaying(false);
     }
-  }, [timelinePlaying, timelineSamples.length, displayedTimelineIndex]);
+  }, [timelinePlaying, timelineSamples.length, timelineSamples[0]?.sequence, displayedTimelineIndex, timelineCursorSequence, setTimelineCursorSequence]);
 
   useEffect(() => {
     const handleRenderFps = (event: Event) => {
@@ -443,6 +454,19 @@ export default function App() {
                       <span className="prop-label">Position</span>
                       <span className="prop-value mono">{selectedSensor.position.map((value) => value.toFixed(2)).join(", ")} m</span>
                     </div>
+                    <details className="metric-provenance">
+                      <summary>
+                        <span className={`origin-badge ${selectedSensor.provenance.origin}`}>{selectedSensor.provenance.origin}</span>
+                        <span>SENSOR PROVENANCE</span>
+                        <span className="provenance-validation">{selectedSensor.provenance.validationStatus}</span>
+                      </summary>
+                      <div className="metric-provenance-grid">
+                        <span>Source ID</span><strong>{selectedSensor.provenance.sourceId}</strong>
+                        <span>Source type</span><strong>{selectedSensor.provenance.sourceType}</strong>
+                        <span>Schema</span><strong>{selectedSensor.provenance.schemaVersion}</strong>
+                        <span>Description</span><strong>{selectedSensor.provenance.description ?? "Not supplied"}</strong>
+                      </div>
+                    </details>
                   </div>
                 )}
 
@@ -539,6 +563,59 @@ export default function App() {
                     {typeof platformDefinition?.metadata.description === "string" ? platformDefinition.metadata.description : "No platform description is available."}
                   </p>
                 </div>
+                <div className="inspector-section">
+                  <div className="inspector-section-title">Mass Properties</div>
+                  {platformDefinition?.massProperties ? (
+                    <>
+                      <div className="prop-row">
+                        <span className="prop-label">Mass</span>
+                        <span className="prop-value mono">{platformDefinition.massProperties.massKg.toLocaleString()} kg</span>
+                      </div>
+                      <div className="prop-row">
+                        <span className="prop-label">Center of gravity</span>
+                        <span className="prop-value mono">{platformDefinition.massProperties.centerOfGravityM.map((value) => value.toFixed(3)).join(", ")} m</span>
+                      </div>
+                      <div className="prop-row">
+                        <span className="prop-label">Reference frame</span>
+                        <span className="prop-value mono">{platformDefinition.massProperties.referenceFrame}</span>
+                      </div>
+                      {platformDefinition.massProperties.inertiaKgM2 && (
+                        <div className="prop-row">
+                          <span className="prop-label">Inertia tensor</span>
+                          <span className="prop-value mono">{platformDefinition.massProperties.inertiaKgM2.map((value) => value.toFixed(2)).join(", ")} kg·m²</span>
+                        </div>
+                      )}
+                      <details className="metric-provenance">
+                        <summary>
+                          <span className={`origin-badge ${platformDefinition.massProperties.provenance.origin}`}>{platformDefinition.massProperties.provenance.origin}</span>
+                          <span>MASS DATA PROVENANCE</span>
+                          <span className="provenance-validation">{platformDefinition.massProperties.provenance.validationStatus}</span>
+                        </summary>
+                        <div className="metric-provenance-grid">
+                          <span>Source ID</span><strong>{platformDefinition.massProperties.provenance.sourceId}</strong>
+                          <span>Source type</span><strong>{platformDefinition.massProperties.provenance.sourceType}</strong>
+                          <span>Schema</span><strong>{platformDefinition.massProperties.provenance.schemaVersion}</strong>
+                          <span>Reference frame</span><strong>{platformDefinition.massProperties.referenceFrame}</strong>
+                          <span>Description</span><strong>{platformDefinition.massProperties.provenance.description ?? "Not supplied"}</strong>
+                        </div>
+                      </details>
+                    </>
+                  ) : (
+                    <>
+                      <div className="prop-row">
+                        <span className="prop-label">Availability</span>
+                        <span className="origin-badge illustrative">UNAVAILABLE</span>
+                      </div>
+                      <div className="prop-row">
+                        <span className="prop-label">Reference frame</span>
+                        <span className="prop-value mono">NOT SUPPLIED</span>
+                      </div>
+                      <p style={{ color: "var(--text-tertiary)", fontSize: 9, lineHeight: 1.45, marginTop: 7 }}>
+                        No sourced mass, center-of-gravity or inertia dataset is registered for this conceptual model. No values are inferred from procedural geometry.
+                      </p>
+                    </>
+                  )}
+                </div>
                 <div className="empty-inspector">
                   <p>Select a component in the viewport or assembly hierarchy to inspect its registry metadata.</p>
                 </div>
@@ -610,8 +687,8 @@ export default function App() {
                     <small>{isMaritime ? "Speed" : "Altitude"}</small>
                     <strong>
                       {isMaritime
-                        ? simulationState.speed.toFixed(0)
-                        : Math.round(simulationState.altitude).toLocaleString("en-US")}
+                        ? telemetryDisplaySample.speed.toFixed(0)
+                        : Math.round(telemetryDisplaySample.altitude).toLocaleString("en-US")}
                     </strong>
                     <em>{isMaritime ? "kt" : "m"}</em>
                   </div>
@@ -619,8 +696,8 @@ export default function App() {
                     <small>{isMaritime ? "Heading" : "Airspeed"}</small>
                     <strong>
                       {isMaritime
-                        ? String(Math.round(simulationState.heading)).padStart(3, "0")
-                        : simulationState.speed.toFixed(0)}
+                        ? String(Math.round(telemetryDisplaySample.heading)).padStart(3, "0")
+                        : telemetryDisplaySample.speed.toFixed(0)}
                     </strong>
                     <em>{isMaritime ? "°" : "kt"}</em>
                   </div>
@@ -628,30 +705,30 @@ export default function App() {
                     <small>{isMaritime ? "Heave / Trim" : "Pitch / Roll"}</small>
                     <strong>
                       {isMaritime
-                        ? simulationState.heave.toFixed(2)
-                        : simulationState.pitch.toFixed(1)}
+                        ? telemetryDisplaySample.heave.toFixed(2)
+                        : telemetryDisplaySample.pitch.toFixed(1)}
                     </strong>
                     <em>
                       {isMaritime
-                        ? `TRIM ${simulationState.trim.toFixed(1)}°`
-                        : `ROLL ${simulationState.roll.toFixed(1)}°`}
+                        ? `TRIM ${telemetryDisplaySample.trim.toFixed(1)}°`
+                        : `ROLL ${telemetryDisplaySample.roll.toFixed(1)}°`}
                     </em>
                   </div>
                 </div>
+                <ProvenanceDisclosure sample={telemetryDisplaySample} />
 
                 <div className="dock-actions">
                   <span className="clock">
-                    MISSION{" "}
-                    <strong>
-                      {new Date((simulationState.telemetryHistory.length || 0) * 1000)
-                        .toISOString()
-                        .slice(11, 19)}
-                    </strong>
+                    SAMPLE TIME{" "}
+                    <strong>{new Date(telemetryDisplaySample.time).toLocaleTimeString()}</strong>
                   </span>
 
                   <button
                     className={`sim-btn ${simulation ? "running" : ""}`}
-                    onClick={() => setSimulationPaused(simulation)}
+                    onClick={() => {
+                      setTimelinePlaying(false);
+                      setSimulationPaused(simulation);
+                    }}
                   >
                     <Activity size={12} />
                     {simulation ? "PAUSE" : "RUN"}
@@ -671,7 +748,11 @@ export default function App() {
                   </select>
 
                   <span className="disclaimer">
-                    Synthetic telemetry · illustrative only · not operational data
+                    {telemetryDisplaySample.origin === "simulated"
+                      ? "Synthetic telemetry · not measured or operational data"
+                      : telemetryDisplaySample.origin === "illustrative"
+                        ? "Static illustrative defaults · not telemetry"
+                        : "Measured source data · inspect provenance and validation"}
                   </span>
                 </div>
               </>
@@ -688,7 +769,7 @@ export default function App() {
                       <span className="clock">
                         TIME <strong>{new Date(timelineSample.time).toLocaleTimeString()}</strong>
                       </span>
-                      <span className="disclaimer">Synthetic telemetry · illustrative history</span>
+                      <span className={`origin-badge ${timelineSample.origin}`}>{timelineSample.origin}</span>
                       <div style={{ display: "flex", gap: 6, marginLeft: "auto" }}>
                         <button
                           className={`sim-btn ${timelinePlaying ? "running" : ""}`}
@@ -697,13 +778,13 @@ export default function App() {
                               setTimelinePlaying(false);
                               return;
                             }
-                            const snapshot = timelineSnapshot ?? simulationState.telemetryHistory;
+                            const snapshot = timelineSamples;
                             if (snapshot.length === 0) return;
                             const startIndex = timelineIndex < 0 || timelineIndex >= snapshot.length - 1
                               ? 0
                               : timelineIndex;
-                            setTimelineSnapshot(snapshot);
                             setTimelineIndex(startIndex);
+                            setTimelineCursorSequence(snapshot[startIndex].sequence);
                             setTimelinePlaying(true);
                           }}
                           disabled={timelineSamples.length === 0}
@@ -714,7 +795,7 @@ export default function App() {
                           className="sim-btn"
                           onClick={() => {
                             setTimelinePlaying(false);
-                            setTimelineSnapshot(null);
+                            setTimelineCursorSequence(null);
                             setTimelineIndex(-1);
                           }}
                         >
@@ -732,8 +813,9 @@ export default function App() {
                       aria-label="Telemetry history position"
                       onChange={(event) => {
                         setTimelinePlaying(false);
-                        setTimelineSnapshot(timelineSnapshot ?? simulationState.telemetryHistory);
-                        setTimelineIndex(Number(event.target.value));
+                        const nextIndex = Number(event.target.value);
+                        setTimelineIndex(nextIndex);
+                        setTimelineCursorSequence(timelineSamples[nextIndex]?.sequence ?? null);
                       }}
                       style={{ width: "100%", accentColor: "var(--accent-cyan)", cursor: timelineSamples.length < 2 ? "not-allowed" : "pointer" }}
                     />
@@ -765,6 +847,7 @@ export default function App() {
                         <em>TRIM {timelineSample.trim.toFixed(1)}°</em>
                       </div>
                     </div>
+                    <ProvenanceDisclosure sample={timelineSample} />
                     <p style={{ color: "var(--text-tertiary)", fontSize: 9, lineHeight: 1.4, margin: 0 }}>
                       Playback scrubs the recorded telemetry snapshots. It does not reconstruct a measured 3D pose or drive certified physical simulation.
                     </p>

@@ -1,6 +1,9 @@
 import { useEffect } from "react";
 import { useWorkspaceStore } from "../store/workspaceStore";
 
+let telemetrySequence = 0;
+const TELEMETRY_UNITS = { altitude: "m", speed: "kt", heading: "deg", pitch: "deg", roll: "deg", heave: "m", trim: "deg" };
+
 /**
  * EngineeringWorkbench — simulation loop only.
  * UI for telemetry, camera presets and overlays has been moved into the
@@ -20,11 +23,30 @@ export default function EngineeringWorkbench() {
     let frame = 0;
     const id = window.setInterval(() => {
       frame += 1;
+      telemetrySequence += 1;
+      const timestamp = Date.now();
+      const provenance = {
+        id: `prov-sim-${platform}-${telemetrySequence}`,
+        sourceId: `aerovyra-simulation-${platform}`,
+        sourceType: "local-synthetic-simulation",
+        origin: "simulated" as const,
+        createdAt: new Date(timestamp).toISOString(),
+        receivedAt: new Date(timestamp).toISOString(),
+        schemaVersion: "telemetry.v1",
+        validationStatus: "valid" as const,
+        description: "Locally generated demonstration values; not measured telemetry or an operational feed.",
+      };
       const t = frame * simulationState.timeScale;
 
       if (isMaritime) {
         updateTelemetry({
-          time: Date.now(),
+          time: timestamp,
+          receivedAt: timestamp,
+          sequence: telemetrySequence,
+          origin: "simulated",
+          schemaVersion: "telemetry.v1",
+          units: TELEMETRY_UNITS,
+          provenance,
           altitude: 0,
           speed: 18 + Math.sin(t * 0.07) * 3.5,
           heading: (simulationState.heading + 0.15 * simulationState.timeScale) % 360,
@@ -35,7 +57,13 @@ export default function EngineeringWorkbench() {
         });
       } else {
         updateTelemetry({
-          time: Date.now(),
+          time: timestamp,
+          receivedAt: timestamp,
+          sequence: telemetrySequence,
+          origin: "simulated",
+          schemaVersion: "telemetry.v1",
+          units: TELEMETRY_UNITS,
+          provenance,
           altitude: 8200 + Math.sin(t * 0.04) * 280,
           speed: 580 + Math.sin(t * 0.06) * 45,
           heading: (simulationState.heading + 0.08 * simulationState.timeScale) % 360,

@@ -1,4 +1,5 @@
-import type { PlatformDefinition, ProvenanceRecord } from "../../domain/platforms/contracts";
+import type { MassProperties, PlatformDefinition, ProvenanceRecord } from "../../domain/platforms/contracts";
+import { isSupportedSchemaVersion } from "../schemas/schemaVersions";
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
@@ -7,7 +8,9 @@ const isNonEmptyString = (value: unknown): value is string =>
   typeof value === "string" && value.trim().length > 0;
 
 const isIsoDate = (value: unknown): value is string =>
-  typeof value === "string" && !Number.isNaN(Date.parse(value));
+  typeof value === "string" &&
+  /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.test(value) &&
+  !Number.isNaN(Date.parse(value));
 
 export function validateProvenance(value: unknown): value is ProvenanceRecord {
   if (!isRecord(value)) return false;
@@ -30,12 +33,33 @@ export function validateProvenance(value: unknown): value is ProvenanceRecord {
   );
 }
 
+export function validateMassProperties(value: unknown): value is MassProperties {
+  if (!isRecord(value)) return false;
+  const vector3 = (candidate: unknown) =>
+    Array.isArray(candidate) && candidate.length === 3 &&
+    candidate.every((entry) => typeof entry === "number" && Number.isFinite(entry));
+  const inertia = value.inertiaKgM2;
+  return (
+    typeof value.massKg === "number" && Number.isFinite(value.massKg) && value.massKg > 0 &&
+    vector3(value.centerOfGravityM) &&
+    (inertia === undefined || (
+      Array.isArray(inertia) && inertia.length === 6 &&
+      inertia.every((entry) => typeof entry === "number" && Number.isFinite(entry))
+    )) &&
+    isNonEmptyString(value.referenceFrame) &&
+    isRecord(value.provenance) &&
+    isSupportedSchemaVersion("platform", String(value.provenance.schemaVersion)) &&
+    validateProvenance(value.provenance)
+  );
+}
+
 export function validatePlatformDefinition(value: unknown): value is PlatformDefinition {
   if (!isRecord(value) || !isRecord(value.model)) return false;
   if (
     !isNonEmptyString(value.id) ||
     !isNonEmptyString(value.name) ||
     !isNonEmptyString(value.version) ||
+    !isRecord(value.provenance) || !isSupportedSchemaVersion("platform", String(value.provenance.schemaVersion)) ||
     !["air", "maritime", "unmanned"].includes(String(value.domain)) ||
     !["aircraft", "uav", "vessel", "usv"].includes(String(value.kind)) ||
     !isNonEmptyString(value.model.uri) ||
@@ -45,7 +69,8 @@ export function validatePlatformDefinition(value: unknown): value is PlatformDef
     !Array.isArray(value.components) ||
     !Array.isArray(value.sensors) ||
     !isRecord(value.metadata) ||
-    !validateProvenance(value.provenance)
+    !validateProvenance(value.provenance) ||
+    (value.massProperties !== undefined && !validateMassProperties(value.massProperties))
   ) return false;
 
   const componentIds = new Set<string>();
@@ -72,9 +97,15 @@ export function validatePlatformDefinition(value: unknown): value is PlatformDef
       item.position.length !== 3 ||
       !item.position.every((n) => typeof n === "number" && Number.isFinite(n)) ||
       !Array.isArray(item.orientation) ||
+      ![3, 4].includes(item.orientation.length) ||
+      !item.orientation.every((n) => typeof n === "number" && Number.isFinite(n)) ||
+      (item.orientationFormat === "euler" && item.orientation.length !== 3) ||
+      (item.orientationFormat === "quaternion" && item.orientation.length !== 4) ||
       !["euler", "quaternion"].includes(String(item.orientationFormat)) ||
       !["optical", "infrared", "radar", "navigation", "environmental", "comms"].includes(String(item.type)) ||
       !["online", "degraded", "offline", "unknown"].includes(String(item.status)) ||
+      !isRecord(item.provenance) ||
+      !isSupportedSchemaVersion("platform", String(item.provenance.schemaVersion)) ||
       !validateProvenance(item.provenance)
     ) return false;
   }

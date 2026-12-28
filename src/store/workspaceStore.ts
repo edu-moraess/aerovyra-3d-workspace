@@ -1,4 +1,6 @@
 import { create } from "zustand";
+import type { DataOrigin, ProvenanceRecord } from "../domain/platforms/contracts";
+import { validateWorkspaceTelemetrySnapshot, type WorkspaceTelemetrySnapshot } from "../data/validation/workspaceTelemetryValidation";
 
 export type View = "iso" | "top" | "bottom" | "front" | "back" | "left" | "right" | "focus";
 export type CameraMode = "perspective" | "orthographic";
@@ -8,8 +10,12 @@ export type Platform = "aircraft" | "vessel" | "uav" | "usv" | "gripen-e" | "f35
 export type Domain = "aerial" | "maritime" | "model";
 export type OverlayId = "dimensions" | "thrustVector" | "sensorCone" | "grid" | "radar" | "exploded" | "crossSection";
 
-type TelemetrySample = { time: number; altitude: number; speed: number; heading: number; pitch: number; roll: number; heave: number; trim: number };
-type SimulationState = { paused: boolean; altitude: number; speed: number; heading: number; pitch: number; roll: number; heave: number; trim: number; timeScale: 0.5 | 1 | 2; telemetryHistory: TelemetrySample[] };
+export type TelemetrySample = WorkspaceTelemetrySnapshot;
+type SimulationState = TelemetrySample & {
+  paused: boolean;
+  timeScale: 0.5 | 1 | 2;
+  telemetryHistory: TelemetrySample[];
+};
 
 type State = {
   view: View;
@@ -24,6 +30,7 @@ type State = {
   soloPart: string | null;
   simulation: boolean;
   simulationState: SimulationState;
+  timelineCursorSequence: number | null;
   overlays: Record<OverlayId, boolean>;
   exploded: number;
   night: boolean;
@@ -41,15 +48,43 @@ type State = {
   setSimulationPaused: (paused: boolean) => void;
   setTimeScale: (scale: 0.5 | 1 | 2) => void;
   updateTelemetry: (sample: TelemetrySample) => void;
+  setTimelineCursorSequence: (sequence: number | null) => void;
   setOverlay: (id: OverlayId, enabled: boolean) => void;
   toggleOverlay: (id: OverlayId) => void;
   setExploded: (value: number) => void;
   setNight: (night: boolean) => void;
 };
 
+const initialTime = Date.parse("2026-12-28T18:00:00.000Z");
+const initialProvenance: ProvenanceRecord = {
+  id: "prov-workspace-defaults",
+  sourceId: "aerovyra-workspace-defaults",
+  sourceType: "static-workspace-default",
+  origin: "illustrative",
+  createdAt: new Date(initialTime).toISOString(),
+  receivedAt: new Date(initialTime).toISOString(),
+  schemaVersion: "telemetry.v1",
+  validationStatus: "valid",
+  description: "Static initial display values for interface continuity; not measured or simulated telemetry.",
+};
 const initialTelemetry: SimulationState = {
-  paused: true, altitude: 8400, speed: 620, heading: 274, pitch: 2.4, roll: -1.2,
-  heave: 0.18, trim: 1.1, timeScale: 1, telemetryHistory: [],
+  paused: true,
+  time: initialTime,
+  receivedAt: initialTime,
+  sequence: 0,
+  altitude: 8400,
+  speed: 620,
+  heading: 274,
+  pitch: 2.4,
+  roll: -1.2,
+  heave: 0.18,
+  trim: 1.1,
+  units: { altitude: "m", speed: "kt", heading: "deg", pitch: "deg", roll: "deg", heave: "m", trim: "deg" },
+  origin: "illustrative" satisfies DataOrigin,
+  schemaVersion: "telemetry.v1",
+  provenance: initialProvenance,
+  timeScale: 1,
+  telemetryHistory: [],
 };
 const initialOverlays: Record<OverlayId, boolean> = {
   dimensions: true, thrustVector: false, sensorCone: false, grid: true,
@@ -71,6 +106,7 @@ export const useWorkspaceStore = create<State>((set) => ({
   soloPart: null,
   simulation: false,
   simulationState: initialTelemetry,
+  timelineCursorSequence: null,
   overlays: initialOverlays,
   exploded: 0,
   night: false,
@@ -89,6 +125,7 @@ export const useWorkspaceStore = create<State>((set) => ({
     exploded: 0,
     simulation: false,
     simulationState: { ...initialTelemetry, timeScale: state.simulationState.timeScale, telemetryHistory: [] },
+    timelineCursorSequence: null,
   })),
   setDomain: (domain) => set({ domain }),
   setSelectedEntity: (selectedEntity) => set({ selectedEntity }),
@@ -97,21 +134,33 @@ export const useWorkspaceStore = create<State>((set) => ({
   setSoloPart: (soloPart) => set({ soloPart }),
   setSimulation: (simulation) => set((state) => ({
     simulation,
+    timelineCursorSequence: simulation ? null : state.timelineCursorSequence,
     simulationState: { ...state.simulationState, paused: !simulation },
   })),
   setSimulationPaused: (paused) => set((state) => ({
     simulationState: { ...state.simulationState, paused },
     simulation: !paused,
+    timelineCursorSequence: paused ? state.timelineCursorSequence : null,
   })),
   setTimeScale: (timeScale) => set((state) => ({
     simulationState: { ...state.simulationState, timeScale },
   })),
-  updateTelemetry: (sample) => set((state) => ({
-    simulationState: {
-      ...state.simulationState,
-      ...sample,
-      telemetryHistory: [...state.simulationState.telemetryHistory, sample].slice(-48),
-    },
+  updateTelemetry: (sample) => {
+    if (!validateWorkspaceTelemetrySnapshot(sample)) return;
+    set((state) => ({
+      simulationState: {
+        ...state.simulationState,
+        ...sample,
+        telemetryHistory: [...state.simulationState.telemetryHistory, sample].slice(-48),
+      },
+    }));
+  },
+  setTimelineCursorSequence: (timelineCursorSequence) => set((state) => ({
+    timelineCursorSequence,
+    ...(timelineCursorSequence === null ? {} : {
+      simulation: false,
+      simulationState: { ...state.simulationState, paused: true },
+    }),
   })),
   setOverlay: (id, enabled) => set((state) => ({ overlays: { ...state.overlays, [id]: enabled } })),
   toggleOverlay: (id) => set((state) => ({ overlays: { ...state.overlays, [id]: !state.overlays[id] } })),
