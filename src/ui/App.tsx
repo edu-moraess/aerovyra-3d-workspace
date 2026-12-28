@@ -83,6 +83,7 @@ const domainOptions: { id: Domain; label: string }[] = [
 export default function App() {
   const [fps, setFps] = useState(0);
   const [dockTab, setDockTab] = useState<"telemetry" | "timeline" | "diagnostics">("telemetry");
+  const [mobilePanel, setMobilePanel] = useState<"registry" | "inspector" | null>(null);
 
   const platform = useWorkspaceStore((s) => s.platform);
   const domain = useWorkspaceStore((s) => s.domain);
@@ -210,7 +211,7 @@ export default function App() {
       {/* ========== WORKSPACE ========== */}
       <div className="workspace">
         {/* LEFT NAVIGATION */}
-        <aside className="left-nav">
+        <aside className={`left-nav ${mobilePanel === "registry" ? "drawer-open" : ""}`} aria-label="Platform registry and assembly hierarchy">
           <div className="nav-section" style={{ flex: "0 0 auto" }}>
             <div className="nav-section-header">
               <span>
@@ -326,7 +327,7 @@ export default function App() {
         </main>
 
         {/* RIGHT INSPECTOR */}
-        <aside className="right-inspector">
+        <aside className={`right-inspector ${mobilePanel === "inspector" ? "drawer-open" : ""}`} aria-label="Component inspector">
           <div className="inspector-header">
             <span>Inspector</span>
             {selectedPart && (
@@ -397,6 +398,38 @@ export default function App() {
             )}
           </div>
         </aside>
+
+        {mobilePanel && (
+          <button
+            className="drawer-backdrop"
+            aria-label="Close panel"
+            onClick={() => setMobilePanel(null)}
+          />
+        )}
+
+        <nav className="mobile-workbench-nav" aria-label="Mobile workspace navigation">
+          <button
+            className={mobilePanel === "registry" ? "active" : ""}
+            aria-pressed={mobilePanel === "registry"}
+            onClick={() => setMobilePanel(mobilePanel === "registry" ? null : "registry")}
+          >
+            <Layers3 size={15} /> <span>Registry</span>
+          </button>
+          <button
+            className={!mobilePanel ? "active" : ""}
+            aria-pressed={!mobilePanel}
+            onClick={() => setMobilePanel(null)}
+          >
+            <Box size={15} /> <span>Viewport</span>
+          </button>
+          <button
+            className={mobilePanel === "inspector" ? "active" : ""}
+            aria-pressed={mobilePanel === "inspector"}
+            onClick={() => setMobilePanel(mobilePanel === "inspector" ? null : "inspector")}
+          >
+            <Eye size={15} /> <span>Inspector</span>
+          </button>
+        </nav>
 
         {/* BOTTOM ENGINEERING DOCK */}
         <div className="bottom-dock">
