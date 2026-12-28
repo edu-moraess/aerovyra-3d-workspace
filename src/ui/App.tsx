@@ -197,7 +197,7 @@ export default function App() {
           <label>COMPONENT INSPECTION · CONCEPTUAL</label>
           <p className="prop">MATERIAL <b>PBR ALLOY / COMPOSITE</b></p>
           <p className="prop">MASS <b>NOT SPECIFIED</b></p>
-          <p className="prop">REFERENCE ENVELOPE <b>{domain === "maritime" ? "34.0 × 7.6 m" : "13.2 × 12.5 m"}</b></p>
+          <p className="prop">REFERENCE ENVELOPE <b>{domain === "maritime" ? "19.1 × 4.1 m" : "12.5 × 12.5 m"}</b></p>
           <p className="prop">PROPULSION <b>VISUAL DEMO</b></p>
           <p className="prop">SENSOR STATE <b>ILLUSTRATIVE</b></p>
           <label>LAB STATUS</label>
