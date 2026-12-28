@@ -80,6 +80,7 @@ function Part({
   );
 }
 function Aircraft({ onSelect, wireframe, simulation }: Omit<ModelProps, "platform">) {
+  const selectedPart = useWorkspaceStore((s) => s.selectedPart);
   const root = useRef<THREE.Group>(null);
   const body = useMemo(
     () => [
@@ -251,6 +252,7 @@ function AerialDrone({ onSelect, wireframe, simulation }: Omit<ModelProps, "plat
 }
 
 function Vessel({ onSelect, wireframe, simulation, usv }: Omit<ModelProps, "platform"> & { usv: boolean }) {
+  const selectedPart = useWorkspaceStore((s) => s.selectedPart);
   const root = useRef<THREE.Group>(null);
   const hullGeometry = useMemo(() => {
     const shape = new THREE.Shape();
