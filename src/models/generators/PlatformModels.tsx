@@ -54,7 +54,7 @@ function useLoftGeometry({
       for (let i = 0; i < radialSegments; i += 1) {
         const a = ring * (radialSegments + 1) + i;
         const b = a + radialSegments + 1;
-        indices.push(a, b, a + 1, b, b + 1, a + 1);
+        indices.push(a, a + 1, b, b, a + 1, b + 1);
       }
     }
     const geometry = new THREE.BufferGeometry();
