@@ -239,7 +239,7 @@ function EngineeringOverlays({ maritime, platform }: { maritime: boolean; platfo
       <Line points={[[dimensions.center.x + width / 2 + .6, dimensions.baseY, dimensions.center.z - length / 2], [dimensions.center.x + width / 2 + .6, dimensions.baseY, dimensions.center.z + length / 2]]} color="#22d3ee" lineWidth={1} dashed dashSize={.22} gapSize={.12} />
       <Html position={[dimensions.center.x, dimensions.baseY + .2, dimensions.center.z - length / 2 - .7]} center distanceFactor={Math.max(14, width * 1.4)}><span className="scene-callout">{primaryLabel}</span></Html>
       <Html position={[dimensions.center.x + width / 2 + 1, dimensions.baseY + .2, dimensions.center.z]} center distanceFactor={Math.max(14, width * 1.4)}><span className="scene-callout">{lengthLabel}</span></Html>
-      {platform === "uav" && <Html position={[dimensions.center.x, dimensions.center.y + dimensions.height / 2 + .6, dimensions.center.z]} center distanceFactor={Math.max(14, width * 1.4)}><span className="scene-callout">{heightLabel}</span></Html>}
+      {["uav", "mq9b", "quad-uav"].includes(platform) && <Html position={[dimensions.center.x, dimensions.center.y + dimensions.height / 2 + .6, dimensions.center.z]} center distanceFactor={Math.max(14, width * 1.4)}><span className="scene-callout">{heightLabel}</span></Html>}
     </group>}
     {overlays.exploded && exploded > 0 && <Html position={[0, 4 + exploded * .035, 0]} center distanceFactor={20}><span className="scene-callout">ASSEMBLY SEPARATION · {exploded}%</span></Html>}
     {overlays.crossSection && <mesh rotation={[0, Math.PI / 2, 0]}><planeGeometry args={[30, 30]} /><meshBasicMaterial color="#22d3ee" transparent opacity={.08} side={THREE.DoubleSide} /></mesh>}
