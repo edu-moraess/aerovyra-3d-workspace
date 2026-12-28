@@ -19,6 +19,7 @@ import Scene from "../core/Scene";
 import EngineeringWorkbench from "./EngineeringWorkbench";
 import AssemblyTree from "./AssemblyTree";
 import LayerManager from "./panels/LayerManager";
+import { getWorkspacePlatformDefinition } from "../domain/platforms/workspaceAdapter";
 import { useWorkspaceStore, type Platform, type Domain } from "../store/workspaceStore";
 
 const platforms: {
@@ -108,8 +109,32 @@ export default function App() {
   const simulationState = useWorkspaceStore((s) => s.simulationState);
   const setSimulationPaused = useWorkspaceStore((s) => s.setSimulationPaused);
   const setTimeScale = useWorkspaceStore((s) => s.setTimeScale);
+  const [timelineIndex, setTimelineIndex] = useState(-1);
+  const [timelinePlaying, setTimelinePlaying] = useState(false);
+  const [timelineSnapshot, setTimelineSnapshot] = useState<typeof simulationState.telemetryHistory | null>(null);
+  const timelineSamples = timelineSnapshot ?? simulationState.telemetryHistory;
+  const timelineLengthRef = useRef(timelineSamples.length);
+  timelineLengthRef.current = timelineSamples.length;
+  const displayedTimelineIndex = timelineSamples.length === 0
+    ? -1
+    : timelineIndex < 0
+      ? timelineSamples.length - 1
+      : Math.min(timelineIndex, timelineSamples.length - 1);
+  const timelineSample = displayedTimelineIndex >= 0
+    ? timelineSamples[displayedTimelineIndex]
+    : undefined;
 
   const asset = platforms.find((p) => p.id === platform)!;
+  const platformDefinition = getWorkspacePlatformDefinition(platform);
+  const selectedSensor = platformDefinition?.sensors.find((sensor) => sensor.id === selectedPart);
+  const selectedComponent = platformDefinition?.components.find(
+    (component) =>
+      component.meshNode === selectedPart ||
+      (selectedSensor !== undefined && component.id === selectedSensor.componentId),
+  );
+  const parentComponent = selectedComponent?.parentId
+    ? platformDefinition?.components.find((component) => component.id === selectedComponent.parentId)
+    : undefined;
   const visiblePlatforms = registryFilter === "all"
     ? platforms
     : platforms.filter((item) => item.domain === registryFilter);
@@ -125,6 +150,30 @@ export default function App() {
     }
   };
   const isMaritime = ["vessel", "usv", "frigate", "patrol-vessel"].includes(platform);
+
+  useEffect(() => {
+    setTimelinePlaying(false);
+    setTimelineSnapshot(null);
+    setTimelineIndex(-1);
+  }, [platform]);
+
+  useEffect(() => {
+    if (!timelinePlaying) return;
+    const interval = window.setInterval(() => {
+      setTimelineIndex((current) => {
+        const lastIndex = timelineLengthRef.current - 1;
+        if (lastIndex < 0) return -1;
+        return Math.min(current < 0 ? 0 : current + 1, lastIndex);
+      });
+    }, 500);
+    return () => window.clearInterval(interval);
+  }, [timelinePlaying]);
+
+  useEffect(() => {
+    if (timelinePlaying && timelineSamples.length > 0 && displayedTimelineIndex >= timelineSamples.length - 1) {
+      setTimelinePlaying(false);
+    }
+  }, [timelinePlaying, timelineSamples.length, displayedTimelineIndex]);
 
   // Five-second rolling FPS average, sampled twice per second.
   useEffect(() => {
@@ -367,7 +416,7 @@ export default function App() {
                   <div className="inspector-section-title">Selected Component</div>
                   <div className="prop-row">
                     <span className="prop-label">Name</span>
-                    <span className="prop-value mono">{selectedPart}</span>
+                    <span className="prop-value mono">{selectedSensor ? `${selectedSensor.type} sensor` : selectedComponent?.name ?? selectedPart}</span>
                   </div>
                   <div className="prop-row">
                     <span className="prop-label">Platform</span>
@@ -377,42 +426,137 @@ export default function App() {
                     <span className="prop-label">Domain</span>
                     <span className="prop-value">{asset.domainLabel}</span>
                   </div>
+                  <div className="prop-row">
+                    <span className="prop-label">Category</span>
+                    <span className="prop-value">{selectedComponent?.category.replace(/_/g, " ").toUpperCase() ?? (selectedSensor ? "SENSOR" : "UNMAPPED SCENE NODE")}</span>
+                  </div>
+                  <div className="prop-row">
+                    <span className="prop-label">Mesh node</span>
+                    <span className="prop-value mono">{selectedSensor?.id ?? selectedComponent?.meshNode ?? selectedPart}</span>
+                  </div>
+                  {selectedComponent && (
+                    <div className="prop-row">
+                      <span className="prop-label">Parent</span>
+                      <span className="prop-value">{parentComponent?.name ?? "Platform root"}</span>
+                    </div>
+                  )}
                 </div>
 
+                {selectedSensor && (
+                  <div className="inspector-section">
+                    <div className="inspector-section-title">Sensor Definition</div>
+                    <div className="prop-row">
+                      <span className="prop-label">Type</span>
+                      <span className="prop-value">{selectedSensor.type.toUpperCase()}</span>
+                    </div>
+                    <div className="prop-row">
+                      <span className="prop-label">Status</span>
+                      <span className="prop-value">{selectedSensor.status.toUpperCase()}</span>
+                    </div>
+                    <div className="prop-row">
+                      <span className="prop-label">Position</span>
+                      <span className="prop-value mono">{selectedSensor.position.map((value) => value.toFixed(2)).join(", ")} m</span>
+                    </div>
+                  </div>
+                )}
+
                 <div className="inspector-section">
-                  <div className="inspector-section-title">Data Origin</div>
+                  <div className="inspector-section-title">Model & Provenance</div>
                   <div className="prop-row">
-                    <span className="prop-label">Provenance</span>
-                    <span className="origin-badge illustrative">Illustrative</span>
+                    <span className="prop-label">Fidelity</span>
+                    <span className="prop-value">{String(platformDefinition?.metadata.fidelity ?? "unavailable").replace(/-/g, " ").toUpperCase()}</span>
+                  </div>
+                  <div className="prop-row">
+                    <span className="prop-label">Format</span>
+                    <span className="prop-value mono">{platformDefinition?.model.format.toUpperCase() ?? "—"}</span>
+                  </div>
+                  <div className="prop-row">
+                    <span className="prop-label">Frame / unit</span>
+                    <span className="prop-value mono">{platformDefinition?.model.coordinateSystem ?? "—"} / {platformDefinition?.model.unit ?? "—"}</span>
+                  </div>
+                  <div className="prop-row">
+                    <span className="prop-label">Origin</span>
+                    <span className="origin-badge illustrative">{selectedSensor?.provenance.origin ?? platformDefinition?.provenance.origin ?? "unavailable"}</span>
                   </div>
                   <div className="prop-row">
                     <span className="prop-label">Schema</span>
-                    <span className="prop-value mono">component.v1</span>
+                    <span className="prop-value mono">{platformDefinition?.provenance.schemaVersion ?? "—"}</span>
                   </div>
+                  <p style={{ color: "var(--text-tertiary)", fontSize: 9, lineHeight: 1.45, marginTop: 7 }}>
+                    {selectedComponent
+                      ? "Component metadata is sourced from the platform registry. Component-specific measured provenance is not yet attached."
+                      : platformDefinition?.provenance.description ?? "No provenance description is available."}
+                  </p>
                 </div>
 
-                <div className="inspector-section">
-                  <div className="inspector-section-title">Actions</div>
-                  <div style={{ display: "flex", gap: 6, marginTop: 4 }}>
-                    <button
-                      className="sim-btn"
-                      onClick={() => setSoloPart(selectedPart)}
-                    >
-                      <Focus size={12} /> Isolate
-                    </button>
-                    <button className="sim-btn" onClick={() => togglePartVisibility(selectedPart)}>
-                      <Eye size={12} /> Hide
-                    </button>
+                {selectedComponent && !selectedSensor && (
+                  <div className="inspector-section">
+                    <div className="inspector-section-title">Actions</div>
+                    <div style={{ display: "flex", gap: 6, marginTop: 4 }}>
+                      <button
+                        className="sim-btn"
+                        onClick={() => setSoloPart(selectedPart)}
+                      >
+                        <Focus size={12} /> Isolate
+                      </button>
+                      <button className="sim-btn" onClick={() => togglePartVisibility(selectedPart)}>
+                        <Eye size={12} /> Hide
+                      </button>
+                    </div>
                   </div>
-                </div>
+                )}
               </>
             ) : (
-              <div className="empty-inspector">
-                <Box size={28} strokeWidth={1.2} style={{ opacity: 0.35 }} />
-                <p>
-                  Select a component in the viewport or hierarchy to inspect properties, provenance and relationships.
-                </p>
-              </div>
+              <>
+                <div className="inspector-section">
+                  <div className="inspector-section-title">Active Platform</div>
+                  <div className="prop-row">
+                    <span className="prop-label">Registry ID</span>
+                    <span className="prop-value mono">{platformDefinition?.id ?? asset.code}</span>
+                  </div>
+                  <div className="prop-row">
+                    <span className="prop-label">Platform</span>
+                    <span className="prop-value">{platformDefinition?.name ?? asset.name}</span>
+                  </div>
+                  <div className="prop-row">
+                    <span className="prop-label">Domain</span>
+                    <span className="prop-value">{platformDefinition?.domain.toUpperCase() ?? asset.domainLabel}</span>
+                  </div>
+                  <div className="prop-row">
+                    <span className="prop-label">Components</span>
+                    <span className="prop-value mono">{platformDefinition?.components.length ?? 0}</span>
+                  </div>
+                  <div className="prop-row">
+                    <span className="prop-label">Sensors</span>
+                    <span className="prop-value mono">{platformDefinition?.sensors.length ?? 0}</span>
+                  </div>
+                  <div className="prop-row">
+                    <span className="prop-label">Fidelity</span>
+                    <span className="prop-value">{String(platformDefinition?.metadata.fidelity ?? "unavailable").replace(/-/g, " ").toUpperCase()}</span>
+                  </div>
+                </div>
+                <div className="inspector-section">
+                  <div className="inspector-section-title">Model Definition</div>
+                  <div className="prop-row">
+                    <span className="prop-label">Format</span>
+                    <span className="prop-value mono">{platformDefinition?.model.format.toUpperCase() ?? "—"}</span>
+                  </div>
+                  <div className="prop-row">
+                    <span className="prop-label">Coordinate frame</span>
+                    <span className="prop-value mono">{platformDefinition?.model.coordinateSystem ?? "—"}</span>
+                  </div>
+                  <div className="prop-row">
+                    <span className="prop-label">Unit</span>
+                    <span className="prop-value mono">{platformDefinition?.model.unit ?? "—"}</span>
+                  </div>
+                  <p style={{ color: "var(--text-tertiary)", fontSize: 9, lineHeight: 1.45, marginTop: 7 }}>
+                    {platformDefinition?.metadata.description ?? "No platform description is available."}
+                  </p>
+                </div>
+                <div className="empty-inspector">
+                  <p>Select a component in the viewport or assembly hierarchy to inspect its registry metadata.</p>
+                </div>
+              </>
             )}
           </div>
         </aside>
@@ -548,8 +692,103 @@ export default function App() {
             )}
 
             {dockTab === "timeline" && (
-              <div style={{ color: "var(--text-tertiary)", fontSize: 11, padding: 8 }}>
-                Timeline scrubber and scenario playback will be available in Phase 2.
+              <div style={{ display: "flex", flexDirection: "column", gap: 8, padding: 8, minWidth: 0 }}>
+                {timelineSample ? (
+                  <>
+                    <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                      <span className="clock">
+                        SAMPLE <strong>{displayedTimelineIndex + 1}/{timelineSamples.length}</strong>
+                      </span>
+                      <span className="clock">
+                        TIME <strong>{new Date(timelineSample.time).toLocaleTimeString()}</strong>
+                      </span>
+                      <span className="disclaimer">Synthetic telemetry · illustrative history</span>
+                      <div style={{ display: "flex", gap: 6, marginLeft: "auto" }}>
+                        <button
+                          className={`sim-btn ${timelinePlaying ? "running" : ""}`}
+                          onClick={() => {
+                            if (timelinePlaying) {
+                              setTimelinePlaying(false);
+                              return;
+                            }
+                            const snapshot = timelineSnapshot ?? simulationState.telemetryHistory;
+                            if (snapshot.length === 0) return;
+                            const startIndex = timelineIndex < 0 || timelineIndex >= snapshot.length - 1
+                              ? 0
+                              : timelineIndex;
+                            setTimelineSnapshot(snapshot);
+                            setTimelineIndex(startIndex);
+                            setTimelinePlaying(true);
+                          }}
+                          disabled={timelineSamples.length === 0}
+                        >
+                          <Activity size={12} /> {timelinePlaying ? "PAUSE" : "PLAY"}
+                        </button>
+                        <button
+                          className="sim-btn"
+                          onClick={() => {
+                            setTimelinePlaying(false);
+                            setTimelineSnapshot(null);
+                            setTimelineIndex(-1);
+                          }}
+                        >
+                          LIVE
+                        </button>
+                      </div>
+                    </div>
+
+                    <input
+                      type="range"
+                      min={0}
+                      max={Math.max(0, timelineSamples.length - 1)}
+                      value={displayedTimelineIndex}
+                      disabled={timelineSamples.length < 2}
+                      aria-label="Telemetry history position"
+                      onChange={(event) => {
+                        setTimelinePlaying(false);
+                        setTimelineSnapshot(timelineSnapshot ?? simulationState.telemetryHistory);
+                        setTimelineIndex(Number(event.target.value));
+                      }}
+                      style={{ width: "100%", accentColor: "var(--accent-cyan)", cursor: timelineSamples.length < 2 ? "not-allowed" : "pointer" }}
+                    />
+
+                    <div className="telemetry-row">
+                      <div className="metric-card">
+                        <small>Altitude</small>
+                        <strong>{timelineSample.altitude.toFixed(0)}</strong>
+                        <em>m</em>
+                      </div>
+                      <div className="metric-card">
+                        <small>Speed</small>
+                        <strong>{timelineSample.speed.toFixed(1)}</strong>
+                        <em>kt</em>
+                      </div>
+                      <div className="metric-card">
+                        <small>Heading</small>
+                        <strong>{String(Math.round(timelineSample.heading)).padStart(3, "0")}</strong>
+                        <em>°</em>
+                      </div>
+                      <div className="metric-card">
+                        <small>Pitch / Roll</small>
+                        <strong>{timelineSample.pitch.toFixed(1)}°</strong>
+                        <em>ROLL {timelineSample.roll.toFixed(1)}°</em>
+                      </div>
+                      <div className="metric-card">
+                        <small>Heave / Trim</small>
+                        <strong>{timelineSample.heave.toFixed(2)}</strong>
+                        <em>TRIM {timelineSample.trim.toFixed(1)}°</em>
+                      </div>
+                    </div>
+                    <p style={{ color: "var(--text-tertiary)", fontSize: 9, lineHeight: 1.4, margin: 0 }}>
+                      Playback scrubs the recorded telemetry snapshots. It does not reconstruct a measured 3D pose or drive certified physical simulation.
+                    </p>
+                  </>
+                ) : (
+                  <div style={{ color: "var(--text-tertiary)", fontSize: 11, padding: 8 }}>
+                    No history recorded. Run the demonstrative simulation to collect telemetry snapshots.
+                    <p style={{ fontSize: 9, lineHeight: 1.4 }}>All values are synthetic and illustrative, not operational data.</p>
+                  </div>
+                )}
               </div>
             )}
 
