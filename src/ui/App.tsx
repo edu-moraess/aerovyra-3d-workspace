@@ -109,6 +109,20 @@ export default function App() {
   const simulationState = useWorkspaceStore((s) => s.simulationState);
   const setSimulationPaused = useWorkspaceStore((s) => s.setSimulationPaused);
   const setTimeScale = useWorkspaceStore((s) => s.setTimeScale);
+  const [timelineIndex, setTimelineIndex] = useState(-1);
+  const [timelinePlaying, setTimelinePlaying] = useState(false);
+  const [timelineSnapshot, setTimelineSnapshot] = useState<typeof simulationState.telemetryHistory | null>(null);
+  const timelineSamples = timelineSnapshot ?? simulationState.telemetryHistory;
+  const timelineLengthRef = useRef(timelineSamples.length);
+  timelineLengthRef.current = timelineSamples.length;
+  const displayedTimelineIndex = timelineSamples.length === 0
+    ? -1
+    : timelineIndex < 0
+      ? timelineSamples.length - 1
+      : Math.min(timelineIndex, timelineSamples.length - 1);
+  const timelineSample = displayedTimelineIndex >= 0
+    ? timelineSamples[displayedTimelineIndex]
+    : undefined;
 
   const asset = platforms.find((p) => p.id === platform)!;
   const platformDefinition = getWorkspacePlatformDefinition(platform);
@@ -136,6 +150,30 @@ export default function App() {
     }
   };
   const isMaritime = ["vessel", "usv", "frigate", "patrol-vessel"].includes(platform);
+
+  useEffect(() => {
+    setTimelinePlaying(false);
+    setTimelineSnapshot(null);
+    setTimelineIndex(-1);
+  }, [platform]);
+
+  useEffect(() => {
+    if (!timelinePlaying) return;
+    const interval = window.setInterval(() => {
+      setTimelineIndex((current) => {
+        const lastIndex = timelineLengthRef.current - 1;
+        if (lastIndex < 0) return -1;
+        return Math.min(current < 0 ? 0 : current + 1, lastIndex);
+      });
+    }, 500);
+    return () => window.clearInterval(interval);
+  }, [timelinePlaying]);
+
+  useEffect(() => {
+    if (timelinePlaying && timelineSamples.length > 0 && displayedTimelineIndex >= timelineSamples.length - 1) {
+      setTimelinePlaying(false);
+    }
+  }, [timelinePlaying, timelineSamples.length, displayedTimelineIndex]);
 
   // Five-second rolling FPS average, sampled twice per second.
   useEffect(() => {
@@ -654,8 +692,103 @@ export default function App() {
             )}
 
             {dockTab === "timeline" && (
-              <div style={{ color: "var(--text-tertiary)", fontSize: 11, padding: 8 }}>
-                Timeline scrubber and scenario playback will be available in Phase 2.
+              <div style={{ display: "flex", flexDirection: "column", gap: 8, padding: 8, minWidth: 0 }}>
+                {timelineSample ? (
+                  <>
+                    <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                      <span className="clock">
+                        SAMPLE <strong>{displayedTimelineIndex + 1}/{timelineSamples.length}</strong>
+                      </span>
+                      <span className="clock">
+                        TIME <strong>{new Date(timelineSample.time).toLocaleTimeString()}</strong>
+                      </span>
+                      <span className="disclaimer">Synthetic telemetry · illustrative history</span>
+                      <div style={{ display: "flex", gap: 6, marginLeft: "auto" }}>
+                        <button
+                          className={`sim-btn ${timelinePlaying ? "running" : ""}`}
+                          onClick={() => {
+                            if (timelinePlaying) {
+                              setTimelinePlaying(false);
+                              return;
+                            }
+                            const snapshot = timelineSnapshot ?? simulationState.telemetryHistory;
+                            if (snapshot.length === 0) return;
+                            const startIndex = timelineIndex < 0 || timelineIndex >= snapshot.length - 1
+                              ? 0
+                              : timelineIndex;
+                            setTimelineSnapshot(snapshot);
+                            setTimelineIndex(startIndex);
+                            setTimelinePlaying(true);
+                          }}
+                          disabled={timelineSamples.length === 0}
+                        >
+                          <Activity size={12} /> {timelinePlaying ? "PAUSE" : "PLAY"}
+                        </button>
+                        <button
+                          className="sim-btn"
+                          onClick={() => {
+                            setTimelinePlaying(false);
+                            setTimelineSnapshot(null);
+                            setTimelineIndex(-1);
+                          }}
+                        >
+                          LIVE
+                        </button>
+                      </div>
+                    </div>
+
+                    <input
+                      type="range"
+                      min={0}
+                      max={Math.max(0, timelineSamples.length - 1)}
+                      value={displayedTimelineIndex}
+                      disabled={timelineSamples.length < 2}
+                      aria-label="Telemetry history position"
+                      onChange={(event) => {
+                        setTimelinePlaying(false);
+                        setTimelineSnapshot(timelineSnapshot ?? simulationState.telemetryHistory);
+                        setTimelineIndex(Number(event.target.value));
+                      }}
+                      style={{ width: "100%", accentColor: "var(--accent-cyan)", cursor: timelineSamples.length < 2 ? "not-allowed" : "pointer" }}
+                    />
+
+                    <div className="telemetry-row">
+                      <div className="metric-card">
+                        <small>Altitude</small>
+                        <strong>{timelineSample.altitude.toFixed(0)}</strong>
+                        <em>m</em>
+                      </div>
+                      <div className="metric-card">
+                        <small>Speed</small>
+                        <strong>{timelineSample.speed.toFixed(1)}</strong>
+                        <em>kt</em>
+                      </div>
+                      <div className="metric-card">
+                        <small>Heading</small>
+                        <strong>{String(Math.round(timelineSample.heading)).padStart(3, "0")}</strong>
+                        <em>°</em>
+                      </div>
+                      <div className="metric-card">
+                        <small>Pitch / Roll</small>
+                        <strong>{timelineSample.pitch.toFixed(1)}°</strong>
+                        <em>ROLL {timelineSample.roll.toFixed(1)}°</em>
+                      </div>
+                      <div className="metric-card">
+                        <small>Heave / Trim</small>
+                        <strong>{timelineSample.heave.toFixed(2)}</strong>
+                        <em>TRIM {timelineSample.trim.toFixed(1)}°</em>
+                      </div>
+                    </div>
+                    <p style={{ color: "var(--text-tertiary)", fontSize: 9, lineHeight: 1.4, margin: 0 }}>
+                      Playback scrubs the recorded telemetry snapshots. It does not reconstruct a measured 3D pose or drive certified physical simulation.
+                    </p>
+                  </>
+                ) : (
+                  <div style={{ color: "var(--text-tertiary)", fontSize: 11, padding: 8 }}>
+                    No history recorded. Run the demonstrative simulation to collect telemetry snapshots.
+                    <p style={{ fontSize: 9, lineHeight: 1.4 }}>All values are synthetic and illustrative, not operational data.</p>
+                  </div>
+                )}
               </div>
             )}
 
