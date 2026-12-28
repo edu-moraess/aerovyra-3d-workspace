@@ -30,7 +30,7 @@ function material(color: string, wireframe = false, metalness = 0.58) {
   });
 }
 
-function LoftGeometry({
+function useLoftGeometry({
   sections,
   radialSegments = 16,
 }: {
@@ -124,7 +124,7 @@ function Aircraft({ onSelect, wireframe, simulation }: Omit<ModelProps, "platfor
     ],
     [],
   );
-  const fuselage = LoftGeometry({ sections: body, radialSegments: 24 });
+  const fuselage = useLoftGeometry({ sections: body, radialSegments: 24 });
   const wingGeometry = useMemo(() => {
     const shape = new THREE.Shape();
     shape.moveTo(0.25, -2.8);
