@@ -6,6 +6,7 @@ import {
   Sun, Waves, X, Maximize2, RotateCcw
 } from "lucide-react";
 import Scene from "../core/Scene";
+import EngineeringWorkbench from "./EngineeringWorkbench";
 import { useWorkspaceStore, type Platform, type View } from "../store/workspaceStore";
 
 const assets: { id: Platform; code: string; name: string; desc: string; icon: any; domain: string }[] = [
@@ -52,6 +53,9 @@ export default function App() {
   const [seconds, setSeconds] = useState(0);
   const [activeProject, setActiveProject] = useState<(typeof portfolioProjects)[number] | null>(null);
   const platform = useWorkspaceStore((s) => s.platform);
+  const domain = useWorkspaceStore((s) => s.domain);
+  const setDomain = useWorkspaceStore((s) => s.setDomain);
+  const setSelectedPart = useWorkspaceStore((s) => s.setSelectedPart);
   const setPlatform = useWorkspaceStore((s) => s.setPlatform);
   const camera = useWorkspaceStore((s) => s.camera);
   const setCamera = useWorkspaceStore((s) => s.setCamera);
@@ -101,7 +105,13 @@ export default function App() {
   const choose = (next: Platform) => {
     setPlatform(next);
     setSelected("Select a subsystem");
+    setSelectedPart(null);
     setDrawer(null);
+  };
+  const chooseDomain = (next: "aerial" | "maritime" | "model") => {
+    if (next === "aerial") choose("aircraft");
+    else if (next === "maritime") choose("vessel");
+    else { setPlatform("aircraft"); setDomain("model"); setDrawer(null); }
   };
 
   return (
@@ -111,6 +121,11 @@ export default function App() {
           <div className="brandmark"><Command size={21} /></div>
           <div><b>AEROVYRA</b><small>ADVANCED SYSTEMS · SIMULATION LAB</small></div>
         </div>
+        <nav className="domain-tabs" aria-label="Simulation domain">
+          <button className={domain === "aerial" ? "active" : ""} onClick={() => chooseDomain("aerial")}>AERIAL</button>
+          <button className={domain === "maritime" ? "active" : ""} onClick={() => chooseDomain("maritime")}>MARITIME</button>
+          <button className={domain === "model" ? "active" : ""} onClick={() => chooseDomain("model")}>MODEL SPACE</button>
+        </nav>
         <div className="headstate"><i /> {simulation ? "SCENARIO RUNNING" : "LAB ENVIRONMENT READY"} <em>BUILD 0.5</em></div>
         <div className="headtools"><button onClick={() => setNight(!night)} aria-label="Toggle lighting">{night ? <Sun size={16} /> : <Moon size={16} />}</button></div>
       </header>
@@ -167,13 +182,14 @@ export default function App() {
             </div>
           </div>
           <div className="viewport">
-            <Scene onSelect={setSelected} />
+            <Scene onSelect={(part) => { setSelected(part); setSelectedPart(part); }} />
             <div className="hud"><b>{asset.domain}</b><strong>{asset.name}</strong><small>{asset.desc}</small></div>
             <div className="orient">
               <button onClick={() => setView("top")}>TOP</button>
               <div><button onClick={() => setView("front")}>FRONT</button><button onClick={() => setView("right")}>RIGHT</button></div>
             </div>
             <LayerManager />
+            <EngineeringWorkbench />
             {simulation && (
               <div className="telemetry">
                 <b><i /> LIVE SCENARIO TELEMETRY <span>{time}</span></b>
@@ -193,7 +209,7 @@ export default function App() {
         <aside className="panel inspector">
           <div className="paneltitle"><span><SlidersHorizontal size={14} /> SYSTEM INSPECTOR</span><small>LIVE</small></div>
           <div className="profile"><Box size={22} /><span><b>{asset.code}</b><small>{asset.name}</small></span></div>
-          <label>SELECTED SUBSYSTEM</label><p className="selected">{selected}</p>
+          <label>SELECTED COMPONENT</label><p className="selected">{selected}</p>
           <label>PLATFORM PROFILE</label>
           <p className="prop">DOMAIN <b>{asset.domain}</b></p>
           <p className="prop">RENDER <b>{display.toUpperCase()}</b></p>
