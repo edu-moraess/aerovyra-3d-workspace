@@ -1,6 +1,6 @@
 import { create } from "zustand";
 
-export type View = "iso" | "top" | "bottom" | "front" | "back" | "left" | "right";
+export type View = "iso" | "top" | "bottom" | "front" | "back" | "left" | "right" | "focus";
 export type CameraMode = "perspective" | "orthographic";
 export type DisplayMode = "solid" | "wireframe";
 export type ViewMode = "shaded" | "wireframe" | "xray" | "blueprint";
