@@ -1,6 +1,7 @@
-import{create}from'zustand';
+import { create } from 'zustand';
 export type View='iso'|'top'|'bottom'|'front'|'back'|'left'|'right';
 export type CameraMode='perspective'|'orthographic';
 export type DisplayMode='solid'|'wireframe';
-type State={view:View;camera:CameraMode;display:DisplayMode;setView:(v:View)=>void;setCamera:(v:CameraMode)=>void;setDisplay:(v:DisplayMode)=>void};
-export const useWorkspaceStore=create<State>(set=>({view:'iso',camera:'perspective',display:'solid',setView:view=>set({view}),setCamera:camera=>set({camera}),setDisplay:display=>set({display})}));
+export type Platform='air'|'naval';
+type State={view:View;camera:CameraMode;display:DisplayMode;platform:Platform;simulation:boolean;setView:(v:View)=>void;setCamera:(v:CameraMode)=>void;setDisplay:(v:DisplayMode)=>void;setPlatform:(v:Platform)=>void;setSimulation:(v:boolean)=>void};
+export const useWorkspaceStore=create<State>(set=>({view:'iso',camera:'perspective',display:'solid',platform:'air',simulation:false,setView:view=>set({view}),setCamera:camera=>set({camera}),setDisplay:display=>set({display}),setPlatform:platform=>set({platform,view:'iso'}),setSimulation:simulation=>set({simulation})}));
