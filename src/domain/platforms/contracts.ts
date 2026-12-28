@@ -108,6 +108,8 @@ export interface ScientificFieldDataset {
   solverVersion: string;
   sourceFile: string;
   checksumSha256: string;
+  /** SHA-256 of ordered mesh positions and indices; required for viewport rendering. */
+  meshGeometrySha256?: string;
   schemaVersion: "scientific-field.v1";
   provenance: ProvenanceRecord;
 }
