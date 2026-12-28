@@ -725,7 +725,10 @@ export default function App() {
 
                   <button
                     className={`sim-btn ${simulation ? "running" : ""}`}
-                    onClick={() => setSimulationPaused(simulation)}
+                    onClick={() => {
+                      setTimelinePlaying(false);
+                      setSimulationPaused(simulation);
+                    }}
                   >
                     <Activity size={12} />
                     {simulation ? "PAUSE" : "RUN"}
