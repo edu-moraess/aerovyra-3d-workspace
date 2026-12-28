@@ -935,6 +935,32 @@ input, select {
   display: none;
 }
 
+.registry-domain-filter {
+  display: none;
+  gap: 4px;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--border-subtle);
+  background: var(--bg-panel);
+}
+
+.registry-domain-filter button {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 26px;
+  border: 1px solid var(--border-default);
+  border-radius: 3px;
+  color: var(--text-tertiary);
+  font-family: var(--font-mono);
+  font-size: 8px;
+  letter-spacing: 0.04em;
+}
+
+.registry-domain-filter button.active {
+  color: var(--accent-cyan);
+  background: var(--bg-active);
+  border-color: var(--border-focus);
+}
+
 @media (max-width: 1279px) {
   :root {
     --mobile-nav-height: 48px;
@@ -974,6 +1000,10 @@ input, select {
     right: 0;
     transform: translateX(105%);
     border-left: 1px solid var(--border-strong);
+  }
+
+  .registry-domain-filter {
+    display: flex;
   }
 
   .left-nav.drawer-open,
