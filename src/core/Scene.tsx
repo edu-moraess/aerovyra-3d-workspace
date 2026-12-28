@@ -229,7 +229,7 @@ function World({ onSelect }: { onSelect: (name: string) => void }) {
       direction.normalize();
       mesh.position.copy(base).addScaledVector(direction, (overlays.exploded ? exploded : 0) * 0.012);
     });
-  }, [scene, platform, exploded, overlays.exploded]);
+  }, [scene, platform, exploded, overlays.exploded, layers.geometry]);
   useEffect(() => {
     const assembly = scene.getObjectByName("platform-assembly");
     if (!assembly) return;
@@ -245,7 +245,7 @@ function World({ onSelect }: { onSelect: (name: string) => void }) {
         ? visibleSet.has(object)
         : !object.name || !hiddenParts.includes(object.name);
     });
-  }, [scene, platform, hiddenParts, soloPart]);
+  }, [scene, platform, hiddenParts, soloPart, layers.geometry]);
   useEffect(() => {
     const assembly = scene.getObjectByName("platform-assembly");
     const plane = new THREE.Plane(new THREE.Vector3(1, 0, 0), 0);
@@ -255,7 +255,7 @@ function World({ onSelect }: { onSelect: (name: string) => void }) {
       const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
       materials.forEach((material) => { material.clippingPlanes = overlays.crossSection ? [plane] : null; material.clipShadows = overlays.crossSection; material.needsUpdate = true; });
     });
-  }, [scene, platform, overlays.crossSection]);
+  }, [scene, platform, overlays.crossSection, layers.geometry]);
   useEffect(() => {
     const assembly = scene.getObjectByName("platform-assembly");
     assembly?.traverse((object) => {
@@ -272,7 +272,7 @@ function World({ onSelect }: { onSelect: (name: string) => void }) {
         mat.needsUpdate = true;
       });
     });
-  }, [scene, viewMode, platform]);
+  }, [scene, viewMode, platform, layers.geometry]);
   useEffect(() => { scene.fog = new THREE.Fog(night ? "#08131d" : maritime ? "#173440" : "#101e2a", maritime ? 30 : 42, maritime ? 150 : 190); return () => { scene.fog = null; }; }, [scene, night, maritime]);
   return <>
     <color attach="background" args={[night ? "#06101a" : maritime ? "#102b39" : "#0b1420"]} />
