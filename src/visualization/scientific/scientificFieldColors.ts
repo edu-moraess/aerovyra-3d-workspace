@@ -1,5 +1,16 @@
 import * as THREE from "three";
 
+export function getScalarRange(values: readonly number[]): { min: number; max: number } {
+  let min = Infinity;
+  let max = -Infinity;
+  for (const value of values) {
+    if (!Number.isFinite(value)) continue;
+    min = Math.min(min, value);
+    max = Math.max(max, value);
+  }
+  return { min, max };
+}
+
 export function createScientificFieldColorAttribute(values: readonly number[], displayRange?: { min: number; max: number }): THREE.Float32BufferAttribute {
   if (values.length === 0 || !values.every(Number.isFinite)) {
     throw new Error("Scientific field values must be a non-empty finite numeric array.");
