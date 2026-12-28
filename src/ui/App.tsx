@@ -8,7 +8,7 @@ import {
 import Scene from "../core/Scene";
 import EngineeringWorkbench from "./EngineeringWorkbench";
 import AssemblyTree from "./AssemblyTree";
-import { useWorkspaceStore, type Platform, type View } from "../store/workspaceStore";
+import { useWorkspaceStore, type Platform } from "../store/workspaceStore";
 
 const assets: { id: Platform; code: string; name: string; desc: string; icon: any; domain: string }[] = [
   { id: "aircraft", code: "FX-01", name: "Multirole Aircraft", desc: "Manned aerial platform", icon: Plane, domain: "AIR DOMAIN" },
@@ -41,11 +41,7 @@ const portfolioProjects = [
   },
 ];
 
-const views: { id: View; label: string }[] = [
-  { id: "iso", label: "ISO" }, { id: "top", label: "TOP" }, { id: "front", label: "FRONT" },
-  { id: "right", label: "RIGHT" }, { id: "left", label: "LEFT" }, { id: "back", label: "REAR" },
-  { id: "bottom", label: "BOTTOM" },
-];
+
 
 export default function App() {
   const [drawer, setDrawer] = useState<"library" | "inspector" | null>(null);
@@ -63,7 +59,6 @@ export default function App() {
   const setCamera = useWorkspaceStore((s) => s.setCamera);
   const display = useWorkspaceStore((s) => s.display);
   const setDisplay = useWorkspaceStore((s) => s.setDisplay);
-  const view = useWorkspaceStore((s) => s.view);
   const setView = useWorkspaceStore((s) => s.setView);
   const simulation = useWorkspaceStore((s) => s.simulation);
   const setSimulation = useWorkspaceStore((s) => s.setSimulation);
@@ -187,24 +182,10 @@ export default function App() {
           <div className="viewport">
             <Scene onSelect={(part) => { setSelected(part); setSelectedPart(part); }} />
             <div className="hud"><b>{asset.domain}</b><strong>{asset.name}</strong><small>{asset.desc}</small></div>
-            <div className="orient">
-              <button onClick={() => setView("top")}>TOP</button>
-              <div><button onClick={() => setView("front")}>FRONT</button><button onClick={() => setView("right")}>RIGHT</button></div>
-            </div>
+
             <LayerManager />
             <EngineeringWorkbench />
-            {simulation && (
-              <div className="telemetry">
-                <b><i /> LIVE SCENARIO TELEMETRY <span>{time}</span></b>
-                <div>
-                  <p>PLATFORM STATE<strong>NOMINAL</strong></p>
-                  <p>LINK QUALITY<strong>98.4%</strong></p>
-                  <p>MISSION PHASE<strong>{platform === "vessel" || platform === "usv" ? "TRANSIT DEMO" : "PATROL DEMO"}</strong></p>
-                </div>
-                <small>Synthetic data · non-operational simulation</small>
-              </div>
-            )}
-            <div className="presets">{views.map((item) => <button key={item.id} className={view === item.id ? "on" : ""} onClick={() => setView(item.id)}>{item.label}</button>)}</div>
+
           </div>
           <div className="status"><span>● SCENE GRAPH ACTIVE</span><span>{asset.code} · {asset.domain}</span><span>METERS</span><span>{fps} FPS</span></div>
         </section>
@@ -215,7 +196,7 @@ export default function App() {
           <label>SELECTED COMPONENT</label><p className="selected">{selectedPart ?? selected}</p>
           <label>PLATFORM PROFILE</label>
           <p className="prop">DOMAIN <b>{asset.domain}</b></p>
-          <p className="prop">RENDER <b>{display.toUpperCase()}</b></p>
+          <p className="prop">RENDER <b>{useWorkspaceStore.getState().viewMode.toUpperCase()}</b></p>
           <p className="prop">CAMERA <b>{camera.toUpperCase()}</b></p>
           <p className="prop">SIMULATION <b>{simulation ? "RUNNING" : "STANDBY"}</b></p>
           <label>COMPONENT INSPECTION · CONCEPTUAL</label>
