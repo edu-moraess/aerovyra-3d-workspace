@@ -218,6 +218,18 @@ export default function App() {
                 <Layers3 size={12} /> Platform Registry
               </span>
             </div>
+            <div className="registry-domain-filter" aria-label="Filter platforms by domain">
+              {domainOptions.map((option) => (
+                <button
+                  key={option.id}
+                  className={domain === option.id ? "active" : ""}
+                  aria-pressed={domain === option.id}
+                  onClick={() => handleDomainChange(option.id)}
+                >
+                  {option.id === "model" ? "ALL" : option.label}
+                </button>
+              ))}
+            </div>
             <div className="platform-list">
               {visiblePlatforms.map((p) => {
                 const Icon = p.icon;
