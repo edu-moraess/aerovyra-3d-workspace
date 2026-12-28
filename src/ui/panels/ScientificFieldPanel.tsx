@@ -66,7 +66,7 @@ export default function ScientificFieldPanel() {
             <div className="scientific-field-range">
               <label>DISPLAY MIN
                 <input type="number" value={currentRange.min} step="any" onChange={(event) => {
-                  const min = Number(event.currentTarget.value);
+                  const min = event.currentTarget.valueAsNumber;
                   if (Number.isFinite(min) && min < currentRange.max) setDisplayRange({ min, max: currentRange.max });
                 }} />
               </label>
