@@ -1,20 +1,18 @@
 import * as THREE from "three";
 
-export function createScientificFieldColorAttribute(values: readonly number[]): THREE.Float32BufferAttribute {
+export function createScientificFieldColorAttribute(values: readonly number[], displayRange?: { min: number; max: number }): THREE.Float32BufferAttribute {
   if (values.length === 0 || !values.every(Number.isFinite)) {
     throw new Error("Scientific field values must be a non-empty finite numeric array.");
   }
-  let min = Infinity;
-  let max = -Infinity;
-  for (const value of values) {
-    min = Math.min(min, value);
-    max = Math.max(max, value);
-  }
+  const dataMin = Math.min(...values);
+  const dataMax = Math.max(...values);
+  const min = displayRange && Number.isFinite(displayRange.min) && displayRange.min < displayRange.max ? displayRange.min : dataMin;
+  const max = displayRange && Number.isFinite(displayRange.max) && displayRange.max > min ? displayRange.max : dataMax;
   const span = max - min;
   const colors = new Float32Array(values.length * 3);
   const color = new THREE.Color();
   values.forEach((value, index) => {
-    const normalized = span > 0 ? (value - min) / span : 0.5;
+    const normalized = span > 0 ? THREE.MathUtils.clamp((value - min) / span, 0, 1) : 0.5;
     color.setHSL((1 - normalized) * 0.66, 0.88, 0.52);
     colors[index * 3] = color.r;
     colors[index * 3 + 1] = color.g;
