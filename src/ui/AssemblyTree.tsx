@@ -50,7 +50,7 @@ const hierarchy: Record<Platform, { id: string; label: string; kind: string }[]>
     { id: "internal equipment bay", label: "Internal Equipment Bay", kind: "MISSION SYSTEM" }, { id: "electro optical sensor", label: "Electro-Optical Sensor", kind: "SENSOR" },
   ],
   mq9b: [
-    { id: "central fuselage", label: "Central Fuselage", kind: "PRIMARY STRUCTURE" }, { id: "long span wing", label: "Long-Span Wing", kind: "LIFT SURFACE" },
+    { id: "central fuselage", label: "Central Fuselage", kind: "PRIMARY STRUCTURE" }, { id: "port wing", label: "Port Wing", kind: "LIFT SURFACE" }, { id: "starboard wing", label: "Starboard Wing", kind: "LIFT SURFACE" },
     { id: "port winglet", label: "Port Winglet", kind: "CONTROL SURFACE" }, { id: "starboard winglet", label: "Starboard Winglet", kind: "CONTROL SURFACE" },
     { id: "rear V tail port", label: "Port V-Tail", kind: "CONTROL SURFACE" }, { id: "rear V tail starboard", label: "Starboard V-Tail", kind: "CONTROL SURFACE" },
     { id: "EO IR gimbal", label: "EO/IR Gimbal", kind: "SENSOR" }, { id: "rear pusher engine", label: "Pusher Engine", kind: "PROPULSION" },
