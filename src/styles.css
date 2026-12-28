@@ -178,3 +178,8 @@
 .assembly-part>i{width:5px;height:5px;border-radius:50%;background:#3c6575}
 .assembly-part.selected>i{background:var(--av-cyan);box-shadow:0 0 8px #22d3ee}
 @media(max-width:650px){.assembly-tree{margin:12px 0}.assembly-part{min-height:40px}.assembly-part b{font-size:9px}}
+
+@media(max-width:650px){
+ .mobilenav{height:calc(51px + env(safe-area-inset-bottom));flex-basis:calc(51px + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom)}
+ .shade{inset:50px 0 calc(51px + env(safe-area-inset-bottom))}
+}
