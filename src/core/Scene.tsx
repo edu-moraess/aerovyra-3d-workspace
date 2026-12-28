@@ -40,6 +40,29 @@ function Sky({ maritime, night }: { maritime: boolean; night: boolean }) {
   return <mesh geometry={geometry} scale={[-1, 1, 1]} renderOrder={-10}><meshBasicMaterial vertexColors side={THREE.BackSide} depthWrite={false} fog={false} /></mesh>;
 }
 
+function StudioBackdrop() {
+  const geometry = useMemo(() => {
+    const sphere = new THREE.SphereGeometry(260, 48, 32);
+    const positions = sphere.attributes.position;
+    const colors = new Float32Array(positions.count * 3);
+    const zenith = new THREE.Color("#050b14");
+    const horizon = new THREE.Color("#142b3a");
+    const vignette = new THREE.Color("#08121e");
+    const color = new THREE.Color();
+    for (let i = 0; i < positions.count; i++) {
+      const direction = new THREE.Vector3().fromBufferAttribute(positions, i).normalize();
+      const horizonMix = Math.pow(1 - Math.abs(direction.y), 2.2);
+      const edgeShade = THREE.MathUtils.smoothstep(Math.abs(direction.x), 0.35, 1) * 0.22;
+      color.copy(zenith).lerp(horizon, horizonMix).lerp(vignette, edgeShade);
+      colors.set([color.r, color.g, color.b], i * 3);
+    }
+    sphere.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+    return sphere;
+  }, []);
+  useEffect(() => () => geometry.dispose(), [geometry]);
+  return <mesh geometry={geometry} scale={[-1, 1, 1]} renderOrder={-10}><meshBasicMaterial vertexColors side={THREE.BackSide} depthWrite={false} fog={false} /></mesh>;
+}
+
 function CloudDeck() {
   return <group name="atmospheric-cloud-layer">
     <mesh position={[-42, -16, -72]} scale={[42, 4.2, 17]}><sphereGeometry args={[1, 28, 14]} /><meshBasicMaterial color="#b9d2dc" transparent opacity={.045} depthWrite={false} fog={false} /></mesh>
@@ -136,7 +159,7 @@ function CameraRig() {
     destination.current.set(...(view === "focus" ? positions.iso : positions[view]));
   }, [view, distance, selectedPart, scene]);
   useFrame(() => {
-    camera.position.lerp(destination.current, .075);
+    if (transitioning.current) camera.position.lerp(destination.current, .075);
     if (controls.current) {
       if (transitioning.current) {
         controls.current.target.lerp(targetLook.current, .075);
@@ -276,10 +299,10 @@ function World({ onSelect }: { onSelect: (name: string) => void }) {
   useEffect(() => { scene.fog = new THREE.Fog(night ? "#08131d" : maritime ? "#173440" : "#101e2a", maritime ? 30 : 42, maritime ? 150 : 190); return () => { scene.fog = null; }; }, [scene, night, maritime]);
   return <>
     <color attach="background" args={[night ? "#06101a" : maritime ? "#102b39" : "#0b1420"]} />
-    <Sky maritime={maritime} night={night} />{domain === "aerial" && <CloudDeck />}<StudioIBL /><Lighting night={night} />
+    {domain === "model" ? <StudioBackdrop /> : <Sky maritime={maritime} night={night} />}{domain === "aerial" && <CloudDeck />}<StudioIBL /><Lighting night={night} />
     {layers["domain-context"] && (maritime
       ? <><Ocean night={night} /><Wake active={simulation} /></>
-      : <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -1.65, 0]} receiveShadow><planeGeometry args={[180, 180]} /><meshStandardMaterial color="#0a1620" metalness={.22} roughness={.82} /></mesh>)}
+      : domain === "aerial" ? <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -1.65, 0]} receiveShadow><planeGeometry args={[180, 180]} /><meshStandardMaterial color="#0a1620" metalness={.22} roughness={.82} /></mesh> : null)}
     {layers["domain-context"] && overlays.grid && <Grid position={[0, maritime ? -1.39 : -1.62, 0]} args={[36, 36]} cellSize={maritime ? 2 : 1} cellThickness={.3} cellColor="#244657" sectionSize={5} sectionThickness={.7} sectionColor="#36758a" fadeDistance={34} fadeStrength={1.8} infiniteGrid={false} />}
     {layers.geometry && <group name="platform-assembly"><PlatformModel platform={platform} onSelect={onSelect} wireframe={viewMode === "wireframe" || viewMode === "blueprint"} simulation={simulation && layers["dynamic-state"]} /></group>}
     {layers.sensors && definition?.sensors.map((sensor) => <group key={sensor.id} position={sensor.position}>
