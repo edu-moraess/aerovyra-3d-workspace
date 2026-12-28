@@ -125,7 +125,7 @@ function CameraRig() {
   }, [view, distance, selectedPart, scene]);
   useFrame(() => {
     camera.position.lerp(destination.current, .075);
-    if (controls.current) controls.current.update();
+    if (controls.current) { controls.current.target.lerp(targetLook.current, .075); controls.current.update(); }
   });
   return <OrbitControls ref={controls} makeDefault enableDamping dampingFactor={.075} rotateSpeed={.72} zoomSpeed={.85} panSpeed={.65} minDistance={4} maxDistance={110} />;
 }
