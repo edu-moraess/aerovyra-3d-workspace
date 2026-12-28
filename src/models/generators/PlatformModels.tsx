@@ -133,6 +133,25 @@ function Aircraft({ onSelect, wireframe, simulation }: Omit<ModelProps, "platfor
     return geometry;
   }, []);
 
+  const verticalFinGeometry = useMemo(() => {
+    const shape = new THREE.Shape();
+    shape.moveTo(-1.12, 0.02);
+    shape.lineTo(-0.02, 1.38);
+    shape.lineTo(0.42, 1.31);
+    shape.lineTo(0.18, 0.08);
+    shape.closePath();
+    const geometry = new THREE.ExtrudeGeometry(shape, {
+      depth: 0.14,
+      bevelEnabled: true,
+      bevelSize: 0.045,
+      bevelThickness: 0.035,
+      bevelSegments: 3,
+    });
+    geometry.rotateY(Math.PI / 2);
+    geometry.computeVertexNormals();
+    return geometry;
+  }, []);
+
   useFrame(({ clock }) => {
     if (!root.current) return;
     root.current.position.y = simulation ? Math.sin(clock.elapsedTime * 0.7) * 0.1 : 0;
@@ -195,9 +214,25 @@ function Aircraft({ onSelect, wireframe, simulation }: Omit<ModelProps, "platfor
       <mesh geometry={tailGeometry} position={[0, 0.04, 4.55]} castShadow>
         <meshPhysicalMaterial clearcoat={0.18} clearcoatRoughness={0.42} color={palette.airframeDark} metalness={0.58} roughness={0.4} wireframe={wireframe} />
       </mesh>
+      {([-1, 1] as const).map((side) => (
+        <mesh
+          key={side}
+          name={side < 0 ? "port vertical stabilizer" : "starboard vertical stabilizer"}
+          geometry={verticalFinGeometry}
+          position={[side * 0.48, 0.08, 4.18]}
+          rotation={[0, 0, side * 0.13]}
+          castShadow
+          onClick={(event) => {
+            event.stopPropagation();
+            onSelect(side < 0 ? "port vertical stabilizer" : "starboard vertical stabilizer");
+          }}
+        >
+          <meshPhysicalMaterial color={palette.airframeDark} metalness={0.62} roughness={0.38} clearcoat={0.2} wireframe={wireframe} />
+        </mesh>
+      ))}
       {[-1, 1].map((side) => (
-        <group key={side} position={[side * 0.52, -0.06, 5.42]} rotation={[Math.PI / 2, 0, 0]}>
-          <mesh><cylinderGeometry args={[0.28, 0.34, 0.62, 32, 1, true]} /><meshPhysicalMaterial color="#26343b" metalness={0.84} roughness={0.28} clearcoat={0.25} wireframe={wireframe} side={THREE.DoubleSide} /></mesh>
+        <group key={side} position={[side * 0.42, -0.03, 5.28]} rotation={[Math.PI / 2, 0, 0]}>
+          <mesh name={side < 0 ? "port engine nacelle" : "starboard engine nacelle"}><cylinderGeometry args={[0.28, 0.34, 0.62, 32, 1, true]} /><meshPhysicalMaterial color="#26343b" metalness={0.84} roughness={0.28} clearcoat={0.25} wireframe={wireframe} side={THREE.DoubleSide} /></mesh>
           <mesh position={[0, 0.32, 0]}><torusGeometry args={[0.29, 0.055, 10, 32]} /><meshPhysicalMaterial clearcoat={0.18} clearcoatRoughness={0.42} color="#9aabb3" metalness={0.82} roughness={0.25} /></mesh>
           <mesh position={[0, -0.18, 0]}><circleGeometry args={[0.2, 32]} /><meshBasicMaterial color="#f59e0b" transparent opacity={simulation ? 0.72 : 0.24} /></mesh>
         </group>
