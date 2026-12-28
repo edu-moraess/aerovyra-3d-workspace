@@ -15,8 +15,8 @@ import { getPlatformById } from "../domain/platforms/registry";
 import { useLayerStore } from "../store/layerStore";
 import { useWorkspaceStore, type Platform, type View } from "../store/workspaceStore";
 
-const catalog: Record<Platform, string> = { aircraft: "FX-01", uav: "UAV-02", vessel: "NV-01", usv: "USV-03" };
-const distances: Record<Platform, number> = { aircraft: 18, uav: 9, vessel: 34, usv: 24 };
+const catalog: Record<Platform, string> = { aircraft: "FX-01", uav: "UAV-02", vessel: "NV-01", usv: "USV-03", "gripen-e": "GRIPEN-E", f35a: "F-35A", mq9b: "MQ-9B", "quad-uav": "QUAD-UAV", frigate: "FRIGATE-01", "patrol-vessel": "OPV-01" };
+const distances: Record<Platform, number> = { aircraft: 18, uav: 9, vessel: 34, usv: 24, "gripen-e": 18, f35a: 18, mq9b: 22, "quad-uav": 9, frigate: 34, "patrol-vessel": 28 };
 
 function Sky({ maritime, night }: { maritime: boolean; night: boolean }) {
   const geometry = useMemo(() => {
@@ -228,7 +228,7 @@ function EngineeringOverlays({ maritime, platform }: { maritime: boolean; platfo
   }, [scene, platform]);
   const width = dimensions?.width ?? 0;
   const length = dimensions?.length ?? 0;
-  const primaryLabel = maritime ? `BEAM ${width.toFixed(1)} m` : platform === "uav" ? `ARM SPAN ${width.toFixed(1)} m` : `WINGSPAN ${width.toFixed(1)} m`;
+  const primaryLabel = maritime ? `BEAM ${width.toFixed(1)} m` : ["uav", "mq9b", "quad-uav"].includes(platform) ? `SPAN ${width.toFixed(1)} m` : `WINGSPAN ${width.toFixed(1)} m`;
   const lengthLabel = `LENGTH ${length.toFixed(1)} m`;
   const heightLabel = dimensions ? `HEIGHT ${dimensions.height.toFixed(1)} m` : "";
   return <group name="engineering-overlays">
