@@ -27,10 +27,10 @@ export const VISUALIZATION_LAYERS: readonly VisualizationLayerDefinition[] = [
   {
     id: "physics",
     name: "Physics & Engineering",
-    description: "Engineering properties and imported scientific results with provenance.",
+    description: "Imported vertex scalar/vector fields with units, mesh binding and provenance; cell rendering is not yet enabled.",
     priority: "should-have",
     defaultEnabled: false,
-    availability: "planned",
+    availability: "foundation",
   },
   {
     id: "sensors",
