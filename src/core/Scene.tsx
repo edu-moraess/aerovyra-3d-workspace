@@ -11,6 +11,7 @@ import { VignetteShader } from "three/examples/jsm/shaders/VignetteShader.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import * as THREE from "three";
 import { PlatformModel } from "../models/generators/PlatformModels";
+import type { SensorDefinition } from "../domain/platforms/contracts";
 import { getWorkspacePlatformDefinition } from "../domain/platforms/workspaceAdapter";
 import { useLayerStore } from "../store/layerStore";
 import { useWorkspaceStore, type Platform, type View } from "../store/workspaceStore";
@@ -279,6 +280,50 @@ function PostProcessing() {
   return null;
 }
 
+function buildSensorFovGeometry(sensor: SensorDefinition): THREE.BufferGeometry | null {
+  const fov = sensor.fov;
+  if (!fov) return null;
+  const direction = new THREE.Vector3(...fov.boresightAxis).normalize();
+  const referenceUp = Math.abs(direction.y) > 0.96
+    ? new THREE.Vector3(1, 0, 0)
+    : new THREE.Vector3(0, 1, 0);
+  const right = referenceUp.clone().cross(direction).normalize();
+  const up = direction.clone().cross(right).normalize();
+  const halfWidth = Math.tan(THREE.MathUtils.degToRad(fov.horizontalAngleDeg / 2)) * fov.maxRangeM;
+  const halfHeight = Math.tan(THREE.MathUtils.degToRad(fov.verticalAngleDeg / 2)) * fov.maxRangeM;
+  const center = direction.clone().multiplyScalar(fov.maxRangeM);
+  const corners = [
+    center.clone().addScaledVector(right, -halfWidth).addScaledVector(up, halfHeight),
+    center.clone().addScaledVector(right, halfWidth).addScaledVector(up, halfHeight),
+    center.clone().addScaledVector(right, halfWidth).addScaledVector(up, -halfHeight),
+    center.clone().addScaledVector(right, -halfWidth).addScaledVector(up, -halfHeight),
+  ];
+  const vertices = [new THREE.Vector3(0, 0, 0), ...corners];
+  const positions = new Float32Array(vertices.flatMap((point) => [point.x, point.y, point.z]));
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setIndex([0, 1, 2, 0, 2, 3, 0, 3, 4, 0, 4, 1]);
+  const orientation = sensor.orientationFormat === "euler"
+    ? new THREE.Quaternion().setFromEuler(new THREE.Euler(
+        sensor.orientation[0], sensor.orientation[1], sensor.orientation[2], "XYZ",
+      ))
+    : new THREE.Quaternion(
+        sensor.orientation[0], sensor.orientation[1], sensor.orientation[2], sensor.orientation[3],
+      ).normalize();
+  geometry.applyQuaternion(orientation);
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
+function SensorFovVolume({ sensor }: { sensor: SensorDefinition }) {
+  const geometry = useMemo(() => buildSensorFovGeometry(sensor), [sensor]);
+  useEffect(() => () => geometry?.dispose(), [geometry]);
+  if (!geometry) return null;
+  return <mesh geometry={geometry} position={sensor.position} renderOrder={3}>
+    <meshBasicMaterial color="#22d3ee" transparent opacity={0.13} side={THREE.DoubleSide} depthWrite={false} />
+  </mesh>;
+}
+
 function World({ onSelect }: { onSelect: (name: string) => void }) {
   const platform = useWorkspaceStore((s) => s.platform);
   const domain = useWorkspaceStore((s) => s.domain);
@@ -361,6 +406,7 @@ function World({ onSelect }: { onSelect: (name: string) => void }) {
     {layers.sensors && definition?.sensors.map((sensor) => <group key={sensor.id} position={sensor.position}>
       <mesh name={sensor.id} onClick={(event) => { event.stopPropagation(); onSelect(sensor.id); }}><sphereGeometry args={[.13, 16, 12]} /><meshPhysicalMaterial color="#22d3ee" emissive="#0b8297" emissiveIntensity={1.3} metalness={.4} roughness={.2} /></mesh>
       <mesh rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[.24, .014, 6, 28]} /><meshBasicMaterial color="#22d3ee" transparent opacity={.75} /></mesh>
+      <SensorFovVolume sensor={sensor} />
     </group>)}
     {layers.explainability && definition && <Html position={[0, 5.2, 0]} center distanceFactor={20} style={{ pointerEvents: "none" }}>
       <div className="scene-callout" role="note" aria-label="Platform explainability and provenance">
