@@ -65,7 +65,7 @@ export default function ScientificFieldPanel() {
           <div><small>SOURCE ID</small><strong>{dataset.provenance.sourceId}</strong></div>
           <div><small>SHA-256</small><strong>{dataset.checksumSha256.slice(0, 16)}…</strong></div>
           <p>{dataset.provenance.description ?? "No provenance description supplied."}</p>
-          <p>SHA-256 verified for the canonical values payload. {dataset.association === "vertex" ? "Vertex data can be visualized when mesh node and vertex count match the active model." : "Cell-associated data is validated and retained, but cell-to-face rendering is not enabled yet."}</p>
+          <p>SHA-256 verified for the canonical values payload. {dataset.association === "vertex" ? "Vertex data is rendered only when the active mesh has the exact SHA-256 geometry fingerprint (ordered positions and indices). Matching vertex count alone is not sufficient." : "Cell-associated data is validated and retained, but cell-to-face rendering is not enabled yet."}</p>
           {dataset.association === "vertex" && (
             <div className="scientific-field-range">
               <label>DISPLAY MIN
