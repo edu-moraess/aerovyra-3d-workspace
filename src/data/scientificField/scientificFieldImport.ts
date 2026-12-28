@@ -20,7 +20,7 @@ export async function parseScientificFieldFile(
   text: string,
   uploadedFilename: string,
 ): Promise<ScientificFieldDataset> {
-  if (text.length > 32 * 1024 * 1024) throw new Error("File exceeds the 32 MiB import limit.");
+  if (new TextEncoder().encode(text).byteLength > 32 * 1024 * 1024) throw new Error("File exceeds the 32 MiB import limit.");
   let parsed: unknown;
   try {
     parsed = JSON.parse(text);
