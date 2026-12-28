@@ -1,4 +1,4 @@
-import type { MassProperties, PlatformDefinition, ProvenanceRecord } from "../../domain/platforms/contracts";
+import type { MassProperties, PlatformDefinition, ProvenanceRecord, SensorDefinition } from "../../domain/platforms/contracts";
 import { isSupportedSchemaVersion } from "../schemas/schemaVersions";
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -31,6 +31,30 @@ export function validateProvenance(value: unknown): value is ProvenanceRecord {
         value.confidence >= 0 &&
         value.confidence <= 1))
   );
+}
+
+export function validateSensorFov(value: unknown): value is NonNullable<SensorDefinition["fov"]> {
+  if (!isRecord(value)) return false;
+  const axis = value.boresightAxis;
+  if (
+    typeof value.horizontalAngleDeg !== "number" ||
+    !Number.isFinite(value.horizontalAngleDeg) ||
+    value.horizontalAngleDeg <= 0 ||
+    value.horizontalAngleDeg >= 180 ||
+    typeof value.verticalAngleDeg !== "number" ||
+    !Number.isFinite(value.verticalAngleDeg) ||
+    value.verticalAngleDeg <= 0 ||
+    value.verticalAngleDeg >= 180 ||
+    typeof value.maxRangeM !== "number" ||
+    !Number.isFinite(value.maxRangeM) ||
+    value.maxRangeM <= 0 ||
+    !Array.isArray(axis) ||
+    axis.length !== 3 ||
+    !axis.every((entry) => typeof entry === "number" && Number.isFinite(entry)) ||
+    Math.hypot(axis[0], axis[1], axis[2]) < 1e-8 ||
+    value.coordinateFrame !== "sensor-local"
+  ) return false;
+  return true;
 }
 
 export function validateMassProperties(value: unknown): value is MassProperties {
@@ -104,6 +128,7 @@ export function validatePlatformDefinition(value: unknown): value is PlatformDef
       !["euler", "quaternion"].includes(String(item.orientationFormat)) ||
       !["optical", "infrared", "radar", "navigation", "environmental", "comms"].includes(String(item.type)) ||
       !["online", "degraded", "offline", "unknown"].includes(String(item.status)) ||
+      (item.fov !== undefined && !validateSensorFov(item.fov)) ||
       !isRecord(item.provenance) ||
       !isSupportedSchemaVersion("platform", String(item.provenance.schemaVersion)) ||
       !validateProvenance(item.provenance)
