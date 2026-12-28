@@ -69,7 +69,7 @@ describe("sensor FOV contract", () => {
     };
     const geometry = buildSensorFovGeometry(rotated);
     const position = geometry!.getAttribute("position");
-    const firstCorner = new (await import("three")).Vector3().fromBufferAttribute(position, 1);
+    const firstCorner = new Vector3().fromBufferAttribute(position, 1);
     expect(firstCorner.x).not.toBeCloseTo(0, 4);
     geometry!.dispose();
   });
