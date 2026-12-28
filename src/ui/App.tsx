@@ -88,6 +88,15 @@ export default function App() {
     return () => clearInterval(intervalId);
   }, [simulation]);
 
+  useEffect(() => {
+    if (!activeProject) return;
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setActiveProject(null);
+    };
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [activeProject]);
+
   const time = String(Math.floor(seconds / 60)).padStart(2, "0") + ":" + String(seconds % 60).padStart(2, "0");
   const choose = (next: Platform) => {
     setPlatform(next);
@@ -233,10 +242,21 @@ export default function App() {
         <div className="shade" onClick={() => setDrawer(null)}>
           <div className="drawer" onClick={(event) => event.stopPropagation()}>
             <div className="drawhead">{drawer === "library" ? "Student portfolio & platform registry" : "System inspector"}<button onClick={() => setDrawer(null)}><X /></button></div>
-            {drawer === "library" ? assets.map((item) => {
-              const Icon = item.icon;
-              return <button className="drawasset" key={item.id} onClick={() => choose(item.id)}><Icon /><span><b>{item.code}</b><small>{item.name}</small></span></button>;
-            }) : <><b>{asset.code} · {asset.name}</b><p>{selected}</p></>}
+            {drawer === "library" ? (
+              <>
+                <div className="drawer-section">STUDENT PROJECTS</div>
+                {portfolioProjects.map((project) => (
+                  <button className="drawproject" key={project.code} type="button" onClick={() => { setDrawer(null); setActiveProject(project); }}>
+                    <span><b>{project.name}</b><small>{project.description}</small></span><em>VIEW ↗</em>
+                  </button>
+                ))}
+                <div className="drawer-section">PLATFORM REGISTRY</div>
+                {assets.map((item) => {
+                  const Icon = item.icon;
+                  return <button className="drawasset" key={item.id} onClick={() => choose(item.id)}><Icon /><span><b>{item.code}</b><small>{item.name}</small></span></button>;
+                })}
+              </>
+            ) : <><b>{asset.code} · {asset.name}</b><p>{selected}</p></>}
           </div>
         </div>
       )}
