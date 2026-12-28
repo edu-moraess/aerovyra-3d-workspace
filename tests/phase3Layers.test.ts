@@ -15,8 +15,9 @@ describe("Phase 03 visualization layer capabilities", () => {
     expect(layer?.description).toContain("validated field-of-view");
   });
 
-  it("keeps scientific result visualization explicitly planned until an importer exists", () => {
+  it("exposes the validated scientific field importer as a foundation capability", () => {
     const layer = VISUALIZATION_LAYERS.find((item) => item.id === "physics");
-    expect(layer?.availability).toBe("planned");
+    expect(layer?.availability).toBe("foundation");
+    expect(layer?.description).toContain("vertex scalar/vector fields");
   });
 });
