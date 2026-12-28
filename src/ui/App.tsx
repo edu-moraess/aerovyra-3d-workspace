@@ -28,6 +28,7 @@ const platforms: {
   desc: string;
   icon: typeof Plane;
   domainLabel: string;
+  domain: Exclude<Domain, "model">;
 }[] = [
   {
     id: "aircraft",
@@ -36,6 +37,7 @@ const platforms: {
     desc: "Manned aerial platform",
     icon: Plane,
     domainLabel: "AIR",
+    domain: "aerial",
   },
   {
     id: "uav",
@@ -44,6 +46,7 @@ const platforms: {
     desc: "Unmanned aerial system",
     icon: ScanEye,
     domainLabel: "UAS",
+    domain: "aerial",
   },
   {
     id: "vessel",
@@ -52,6 +55,7 @@ const platforms: {
     desc: "Multi-purpose maritime platform",
     icon: Ship,
     domainLabel: "MARITIME",
+    domain: "maritime",
   },
   {
     id: "usv",
@@ -60,6 +64,7 @@ const platforms: {
     desc: "Autonomous surface craft",
     icon: Waves,
     domainLabel: "USV",
+    domain: "maritime",
   },
 ];
 
@@ -95,6 +100,20 @@ export default function App() {
   const setTimeScale = useWorkspaceStore((s) => s.setTimeScale);
 
   const asset = platforms.find((p) => p.id === platform)!;
+  const visiblePlatforms = domain === "model"
+    ? platforms
+    : platforms.filter((item) => item.domain === domain);
+  const handleDomainChange = (nextDomain: Domain) => {
+    setDomain(nextDomain);
+    if (nextDomain === "model") return;
+    const currentBelongsToDomain = platforms.some(
+      (item) => item.id === platform && item.domain === nextDomain,
+    );
+    if (!currentBelongsToDomain) {
+      const firstAvailable = platforms.find((item) => item.domain === nextDomain);
+      if (firstAvailable) setPlatform(firstAvailable.id);
+    }
+  };
   const isMaritime = platform === "vessel" || platform === "usv";
 
   // FPS monitor
@@ -153,7 +172,7 @@ export default function App() {
                 role="tab"
                 className={`domain-tab ${domain === opt.id ? "active" : ""}`}
                 aria-selected={domain === opt.id}
-                onClick={() => setDomain(opt.id)}
+                onClick={() => handleDomainChange(opt.id)}
               >
                 {opt.label}
               </button>
@@ -193,7 +212,7 @@ export default function App() {
               </span>
             </div>
             <div className="platform-list">
-              {platforms.map((p) => {
+              {visiblePlatforms.map((p) => {
                 const Icon = p.icon;
                 return (
                   <button
