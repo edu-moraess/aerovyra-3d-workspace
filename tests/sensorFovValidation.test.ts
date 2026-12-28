@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { Vector3 } from "three";
 import { validateSensorFov } from "../src/data/validation/platformValidation";
 import { buildSensorFovGeometry } from "../src/visualization/sensors/sensorFovGeometry";
 import type { SensorDefinition } from "../src/domain/platforms/contracts";
@@ -56,7 +57,7 @@ describe("sensor FOV contract", () => {
     expect(geometry).not.toBeNull();
     const position = geometry!.getAttribute("position");
     expect(position.count).toBe(5);
-    const rangeVertex = new (await import("three")).Vector3().fromBufferAttribute(position, 1);
+    const rangeVertex = new Vector3().fromBufferAttribute(position, 1);
     expect(rangeVertex.length()).toBeCloseTo(Math.hypot(20, 20 * Math.tan(Math.PI / 6), 20 * Math.tan(Math.PI / 12)), 4);
     geometry!.dispose();
   });
