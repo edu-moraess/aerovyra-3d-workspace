@@ -182,7 +182,7 @@ export default function App() {
     if (timelinePlaying && timelineSamples.length > 0 && displayedTimelineIndex >= timelineSamples.length - 1) {
       setTimelinePlaying(false);
     }
-  }, [timelinePlaying, timelineSamples.length, displayedTimelineIndex, timelineCursorSequence, setTimelineCursorSequence]);
+  }, [timelinePlaying, timelineSamples.length, timelineSamples[0]?.sequence, displayedTimelineIndex, timelineCursorSequence, setTimelineCursorSequence]);
 
   useEffect(() => {
     const handleRenderFps = (event: Event) => {
@@ -549,6 +549,59 @@ export default function App() {
                   <p style={{ color: "var(--text-tertiary)", fontSize: 9, lineHeight: 1.45, marginTop: 7 }}>
                     {typeof platformDefinition?.metadata.description === "string" ? platformDefinition.metadata.description : "No platform description is available."}
                   </p>
+                </div>
+                <div className="inspector-section">
+                  <div className="inspector-section-title">Mass Properties</div>
+                  {platformDefinition?.massProperties ? (
+                    <>
+                      <div className="prop-row">
+                        <span className="prop-label">Mass</span>
+                        <span className="prop-value mono">{platformDefinition.massProperties.massKg.toLocaleString()} kg</span>
+                      </div>
+                      <div className="prop-row">
+                        <span className="prop-label">Center of gravity</span>
+                        <span className="prop-value mono">{platformDefinition.massProperties.centerOfGravityM.map((value) => value.toFixed(3)).join(", ")} m</span>
+                      </div>
+                      <div className="prop-row">
+                        <span className="prop-label">Reference frame</span>
+                        <span className="prop-value mono">{platformDefinition.massProperties.referenceFrame}</span>
+                      </div>
+                      {platformDefinition.massProperties.inertiaKgM2 && (
+                        <div className="prop-row">
+                          <span className="prop-label">Inertia tensor</span>
+                          <span className="prop-value mono">{platformDefinition.massProperties.inertiaKgM2.map((value) => value.toFixed(2)).join(", ")} kg·m²</span>
+                        </div>
+                      )}
+                      <details className="metric-provenance">
+                        <summary>
+                          <span className={`origin-badge ${platformDefinition.massProperties.provenance.origin}`}>{platformDefinition.massProperties.provenance.origin}</span>
+                          <span>MASS DATA PROVENANCE</span>
+                          <span className="provenance-validation">{platformDefinition.massProperties.provenance.validationStatus}</span>
+                        </summary>
+                        <div className="metric-provenance-grid">
+                          <span>Source ID</span><strong>{platformDefinition.massProperties.provenance.sourceId}</strong>
+                          <span>Source type</span><strong>{platformDefinition.massProperties.provenance.sourceType}</strong>
+                          <span>Schema</span><strong>{platformDefinition.massProperties.provenance.schemaVersion}</strong>
+                          <span>Reference frame</span><strong>{platformDefinition.massProperties.referenceFrame}</strong>
+                          <span>Description</span><strong>{platformDefinition.massProperties.provenance.description ?? "Not supplied"}</strong>
+                        </div>
+                      </details>
+                    </>
+                  ) : (
+                    <>
+                      <div className="prop-row">
+                        <span className="prop-label">Availability</span>
+                        <span className="origin-badge illustrative">UNAVAILABLE</span>
+                      </div>
+                      <div className="prop-row">
+                        <span className="prop-label">Reference frame</span>
+                        <span className="prop-value mono">NOT SUPPLIED</span>
+                      </div>
+                      <p style={{ color: "var(--text-tertiary)", fontSize: 9, lineHeight: 1.45, marginTop: 7 }}>
+                        No sourced mass, center-of-gravity or inertia dataset is registered for this conceptual model. No values are inferred from procedural geometry.
+                      </p>
+                    </>
+                  )}
                 </div>
                 <div className="empty-inspector">
                   <p>Select a component in the viewport or assembly hierarchy to inspect its registry metadata.</p>
