@@ -66,7 +66,7 @@ export function validateScientificFieldDataset(value: unknown): value is Scienti
     ["vertex", "cell"].includes(String(value.association)) &&
     isNonEmptyString(value.fieldName) &&
     componentCount > 0 &&
-    Number.isInteger(value.entityCount) && Number(value.entityCount) > 0 &&
+    Number.isInteger(value.entityCount) && Number(value.entityCount) > 0 && Number(value.entityCount) <= 1_000_000 &&
     value.values.length === Number(value.entityCount) * componentCount &&
     value.values.every((entry) => typeof entry === "number" && Number.isFinite(entry)) &&
     isNonEmptyString(value.unit) &&
