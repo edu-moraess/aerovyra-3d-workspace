@@ -100,9 +100,9 @@ function Aircraft({ onSelect, wireframe, simulation }: Omit<ModelProps, "platfor
   const wingGeometry = useMemo(() => {
     const shape = new THREE.Shape();
     shape.moveTo(0.25, -2.8);
-    shape.lineTo(5.9, 0.3);
-    shape.lineTo(6.25, 0.8);
-    shape.lineTo(5.45, 1.2);
+    shape.lineTo(7.15, 0.3);
+    shape.lineTo(7.55, 0.8);
+    shape.lineTo(6.55, 1.2);
     shape.lineTo(0.35, 0.72);
     shape.closePath();
     const geometry = new THREE.ExtrudeGeometry(shape, {
