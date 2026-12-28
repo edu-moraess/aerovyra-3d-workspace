@@ -236,9 +236,9 @@ function EngineeringOverlays({ maritime, platform }: { maritime: boolean; platfo
   }, [scene, platform]);
   const span = dimensions?.span ?? 0;
   const length = dimensions?.length ?? 0;
-  const primaryLabel = maritime ? `APPROX. BEAM ${span.toFixed(1)} m` : ["uav", "mq9b", "quad-uav"].includes(platform) ? `APPROX. SPAN ${span.toFixed(1)} m` : `APPROX. WINGSPAN ${span.toFixed(1)} m`;
-  const lengthLabel = `APPROX. LENGTH ${length.toFixed(1)} m`;
-  const heightLabel = dimensions ? `APPROX. HEIGHT ${dimensions.height.toFixed(1)} m` : "";
+  const primaryLabel = maritime ? `APPROX. BEAM ${span.toFixed(1)} m · ILLUSTRATIVE` : ["uav", "mq9b", "quad-uav"].includes(platform) ? `APPROX. SPAN ${span.toFixed(1)} m · ILLUSTRATIVE` : `APPROX. WINGSPAN ${span.toFixed(1)} m · ILLUSTRATIVE`;
+  const lengthLabel = `APPROX. LENGTH ${length.toFixed(1)} m · ILLUSTRATIVE`;
+  const heightLabel = dimensions ? `APPROX. HEIGHT ${dimensions.height.toFixed(1)} m · ILLUSTRATIVE` : "";
   return <group name="engineering-overlays">
     {overlays.thrustVector && !maritime && <group><Line points={[[0, -.1, 5.7], [0, -.1, 10.2]]} color="#22d3ee" lineWidth={2} /><Html position={[0, .2, 10.5]} center distanceFactor={18}><span className="scene-callout">THRUST VECTOR · ILLUSTRATIVE</span></Html></group>}
     {(overlays.sensorCone || overlays.radar) && <SensorSweep maritime={maritime} />}
