@@ -315,6 +315,7 @@ function ScientificFieldOverlay() {
       const mesh = object as THREE.Mesh;
       if (mesh.isMesh && mesh.name === dataset.meshId && mesh.geometry?.getAttribute("position")?.count === dataset.entityCount) matches.push(mesh);
     });
+    if (matches.length !== 1) return;
     const overlays: THREE.Mesh[] = [];
     for (const target of matches) {
       const geometry = target.geometry.clone();
