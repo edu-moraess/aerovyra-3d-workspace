@@ -26,7 +26,7 @@ describe("AEROVYRA platform registry", () => {
   it("defines a canonical longitudinal axis for every workspace platform", () => {
     expect(Object.keys(PLATFORM_FORWARD_AXIS).sort()).toEqual([
       "aircraft", "f35a", "frigate", "gripen-e", "mq9b",
-      "patrol-vessel", "quad-uav", "usv", "uav", "vessel",
+      "patrol-vessel", "quad-uav", "uav", "usv", "vessel",
     ]);
     expect(Object.values(PLATFORM_FORWARD_AXIS).every((axis) => axis === "+Z" || axis === "-Z")).toBe(true);
     expect(PLATFORM_REGISTRY).toHaveLength(10);
