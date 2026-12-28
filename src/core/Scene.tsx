@@ -111,6 +111,7 @@ function CameraRig() {
   const platform = useWorkspaceStore((s) => s.platform);
   const selectedPart = useWorkspaceStore((s) => s.selectedPart);
   const destination = useRef(new THREE.Vector3());
+  const targetLook = useRef(new THREE.Vector3(0, 0, 0));
   const distance = distances[platform];
   useEffect(() => {
     if (view === "focus" && selectedPart) {
