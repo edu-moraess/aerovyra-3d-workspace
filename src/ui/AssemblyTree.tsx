@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronRight, Layers3, Box } from "lucide-react";
+import { ChevronDown, ChevronRight, Layers3, Box, Eye, EyeOff, Focus } from "lucide-react";
 import { useState } from "react";
 import { useWorkspaceStore, type Platform } from "../store/workspaceStore";
 
@@ -36,6 +36,10 @@ export default function AssemblyTree() {
   const platform = useWorkspaceStore((s) => s.platform);
   const domain = useWorkspaceStore((s) => s.domain);
   const selectedPart = useWorkspaceStore((s) => s.selectedPart);
+  const hiddenParts = useWorkspaceStore((s) => s.hiddenParts);
+  const soloPart = useWorkspaceStore((s) => s.soloPart);
+  const togglePartVisibility = useWorkspaceStore((s) => s.togglePartVisibility);
+  const setSoloPart = useWorkspaceStore((s) => s.setSoloPart);
   const setSelectedPart = useWorkspaceStore((s) => s.setSelectedPart);
   return <section className="assembly-tree">
     <button className="assembly-heading" onClick={() => setExpanded((value) => !value)} aria-expanded={expanded}>
@@ -43,9 +47,17 @@ export default function AssemblyTree() {
     </button>
     {expanded && <div className="assembly-items">
       <div className="assembly-root"><Box size={12} /><b>{domain === "model" ? "FIGHTER-001" : platform === "aircraft" ? "FX-01" : platform === "uav" ? "UAV-02" : platform === "vessel" ? "NV-01" : "USV-03"}</b><small>ROOT ASSEMBLY</small></div>
-      {hierarchy[platform].map((part) => <button key={part.id} className={selectedPart === part.id ? "assembly-part selected" : "assembly-part"} onClick={() => setSelectedPart(part.id)}>
-        <span className="tree-branch" /><span className="tree-part-copy"><b>{part.label}</b><small>{part.kind}</small></span><i />
-      </button>)}
+      {hierarchy[platform].map((part) => <div key={part.id} className="assembly-part-row">
+        <button className={selectedPart === part.id ? "assembly-part selected" : "assembly-part"} onClick={() => setSelectedPart(part.id)}>
+          <span className="tree-branch" /><span className="tree-part-copy"><b>{part.label}</b><small>{part.kind}</small></span><i />
+        </button>
+        <button className="tree-action" aria-label={hiddenParts.includes(part.id) ? `Show ${part.label}` : `Hide ${part.label}`} title={hiddenParts.includes(part.id) ? "Show component" : "Hide component"} onClick={() => togglePartVisibility(part.id)}>
+          {hiddenParts.includes(part.id) ? <EyeOff size={12} /> : <Eye size={12} />}
+        </button>
+        <button className={soloPart === part.id ? "tree-action solo-active" : "tree-action"} aria-label={soloPart === part.id ? "Show all components" : `Solo ${part.label}`} title={soloPart === part.id ? "Show all components" : "Solo component"} onClick={() => setSoloPart(soloPart === part.id ? null : part.id)}>
+          <Focus size={12} />
+        </button>
+      </div>)}
     </div>}
   </section>;
 }
