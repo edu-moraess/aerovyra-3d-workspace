@@ -3,7 +3,7 @@ import { useState } from "react";
 type RadarScenario = "air" | "maritime" | "unmanned";
 type Contact = { id: string; label: string; x: number; y: number; kind: "track" | "ownship" | "unknown" };
 
-const scenarios: Record<RadarScenario, { title: string; subtitle: string; range: string; contacts: Contact[] }> = {
+export const RADAR_SCENARIOS: Record<RadarScenario, { title: string; subtitle: string; range: string; contacts: Contact[] }> = {
   air: {
     title: "AIR SURVEILLANCE",
     subtitle: "Synthetic air picture · training scenario",
@@ -49,7 +49,7 @@ const polar = (angle: number, radius: number) => {
 export default function RadarScope() {
   const [scenario, setScenario] = useState<RadarScenario>("air");
   const [selectedContact, setSelectedContact] = useState<string | null>(null);
-  const active = scenarios[scenario];
+  const active = RADAR_SCENARIOS[scenario];
   const rings = [42, 84, 126, 168];
   const spokes = Array.from({ length: 12 }, (_, index) => index * 30);
 
