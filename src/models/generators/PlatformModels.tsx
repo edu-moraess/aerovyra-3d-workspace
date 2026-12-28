@@ -1,7 +1,374 @@
-import {useMemo,useRef} from 'react';import{useFrame}from'@react-three/fiber';import*as T from'three';
-type P={onSelect:(n:string)=>void;wireframe?:boolean;simulation?:boolean;platform:'aircraft'|'vessel'|'uav'|'usv'};
-function Block({n,p,s,c='#718895',pick,w=false}:{n:string;p:[number,number,number];s:[number,number,number];c?:string;pick:(n:string)=>void;w?:boolean}){return <mesh name={n} position={p} scale={s} castShadow onClick={e=>{e.stopPropagation();pick(n)}}><boxGeometry/><meshStandardMaterial color={c} metalness={.4} roughness={.48} wireframe={w}/></mesh>}
-function Aircraft({pick,w,sim}:{pick:(n:string)=>void;w:boolean;sim:boolean}){const r=useRef<T.Group>(null);useFrame(({clock})=>{if(r.current){r.current.position.y=sim?Math.sin(clock.elapsedTime)*.1:0;r.current.rotation.z=sim?Math.sin(clock.elapsedTime*.4)*.012:0}});const wing=(side:number)=>{const s=new T.Shape();[[.35,-2.7],[5,.2],[4.6,1.15],[.35,.6]].forEach(([x,z],i)=>i?s.lineTo(x*side,z):s.moveTo(x*side,z));s.closePath();const g=new T.ExtrudeGeometry(s,{depth:.18,bevelEnabled:true,bevelSize:.04,bevelThickness:.03,bevelSegments:2});g.rotateX(Math.PI/2);return g};return <group ref={r}><mesh name="fuselage" rotation={[Math.PI/2,0,0]} onClick={e=>{e.stopPropagation();pick('fuselage')}}><cylinderGeometry args={[.22,.7,10.8,32]}/><meshStandardMaterial color="#748894" metalness={.5} roughness={.4} wireframe={w}/></mesh>{[-1,1].map(side=><mesh key={side} name={side < 0 ? "port wing" : "starboard wing"} geometry={wing(side)} onClick={e=>{e.stopPropagation();pick('wing')}}><meshStandardMaterial color="#526b79" metalness={.4} roughness={.5} wireframe={w}/></mesh>)}<Block n="cockpit canopy" p={[0,.48,-1.7]} s={[.4,.5,1.3]} c="#438aa5" pick={pick} w={w}/><Block n="port vertical stabilizer" p={[-.4,.8,4]} s={[.16,1.4,1.25]} pick={pick} w={w}/><Block n="starboard vertical stabilizer" p={[.4,.8,4]} s={[.16,1.4,1.25]} pick={pick} w={w}/><Block n="engine nozzle" p={[0,0,5.2]} s={[.7,.7,.6]} c="#354550" pick={pick} w={w}/><Block n="nose-sensor" p={[0,-.08,-5.12]} s={[.13,.13,.18]} c="#293943" pick={pick} w={w}/><Block n="air intake port" p={[-.55,-.2,.5]} s={[.3,.45,1.3]} c="#253a46" pick={pick} w={w}/><Block n="air intake starboard" p={[.55,-.2,.5]} s={[.3,.45,1.3]} c="#253a46" pick={pick} w={w}/></group>}
-function Drone({pick,w,sim}:{pick:(n:string)=>void;w:boolean;sim:boolean}){const r=useRef<T.Group>(null);useFrame(({clock})=>{if(r.current){r.current.position.y=sim?2.8+Math.sin(clock.elapsedTime*1.5)*.15:0;r.current.rotation.y=sim?Math.sin(clock.elapsedTime*.25)*.1:0}});return <group ref={r}><mesh name="UAV central fuselage" onClick={e=>{e.stopPropagation();pick('UAV central fuselage')}}><capsuleGeometry args={[.35,1.1,6,20]}/><meshStandardMaterial color="#657d89" metalness={.5} roughness={.4} wireframe={w}/></mesh>{[[1.7,0,0],[-1.7,0,0],[0,0,1.6],[0,0,-1.6]].map((p,i)=><group key={i} position={p as [number,number,number]}><Block n={'carbon arm '+i} p={[0,0,0]} s={[1.9,.1,.12]} c="#3b515d" pick={pick} w={w}/><mesh position={[0,.12,0]} onClick={e=>{e.stopPropagation();pick('rotor '+i)}}><cylinderGeometry args={[.52,.52,.06,32]}/><meshStandardMaterial color="#a7b9c1" wireframe={w}/></mesh></group>)}<Block n="gimbal optical sensor" p={[0,-.4,-.35]} s={[.36,.32,.34]} c="#284b5c" pick={pick} w={w}/></group>}
-function ShipModel({pick,w,sim,usv}:{pick:(n:string)=>void;w:boolean;sim:boolean;usv:boolean}){const r=useRef<T.Group>(null);const hull=useMemo(()=>{const s=new T.Shape();s.moveTo(0,-10);s.lineTo(1.4,-7);s.lineTo(2,5);s.lineTo(1.3,9);s.lineTo(-1.3,9);s.lineTo(-2,5);s.lineTo(-1.4,-7);s.closePath();const g=new T.ExtrudeGeometry(s,{depth:.9,bevelEnabled:true,bevelSize:.14,bevelThickness:.12,bevelSegments:3});g.rotateX(Math.PI/2);return g},[]);useFrame(({clock})=>{if(r.current){r.current.position.y=sim?Math.sin(clock.elapsedTime*.8)*.1:0;r.current.rotation.z=sim?Math.sin(clock.elapsedTime*.4)*.01:0}});return <group ref={r}><mesh name={usv?"USV hull":"ship hull"} geometry={hull} position={[0,-.4,0]} onClick={e=>{e.stopPropagation();pick(usv?'USV hull':'ship hull')}}><meshStandardMaterial color="#536e7d" metalness={.5} roughness={.42} wireframe={w}/></mesh><Block n="main deck" p={[0,.1,0]} s={[usv?2.8:4,.18,17]} c="#87979d" pick={pick} w={w}/>{usv?<><Block n="autonomy module" p={[0,.75,-1]} s={[1.6,1.2,2.2]} c="#607d8c" pick={pick} w={w}/><Block n="sensor mast" p={[0,1.8,-1]} s={[.12,1.4,.12]} pick={pick} w={w}/><Block n="radar panel" p={[0,2.5,-1]} s={[.9,.16,.25]} c="#43869c" pick={pick} w={w}/></>:<><Block n="command bridge" p={[0,1.2,-2.7]} s={[2.5,2,3.7]} c="#718995" pick={pick} w={w}/><Block n="bridge glazing" p={[0,2.1,-4.5]} s={[1.7,.4,.08]} c="#478ba2" pick={pick} w={w}/><Block n="aft hangar" p={[0,.8,5]} s={[2.8,1.2,3]} c="#718894" pick={pick} w={w}/><Block n="integrated sensor mast" p={[0,3.3,-2.5]} s={[.16,2,.16]} pick={pick} w={w}/><Block n="sensor array" p={[0,4.3,-2.5]} s={[1.1,.18,.7]} c="#43869c" pick={pick} w={w}/></>}</group>}
-export function PlatformModel(p:P){const w=!!p.wireframe,sim=!!p.simulation;if(p.platform==='uav')return <Drone pick={p.onSelect} w={w} sim={sim}/>;if(p.platform==='vessel'||p.platform==='usv')return <ShipModel pick={p.onSelect} w={w} sim={sim} usv={p.platform==='usv'}/>;return <Aircraft pick={p.onSelect} w={w} sim={sim}/>}
+import { useMemo, useRef } from "react";
+import { useFrame } from "@react-three/fiber";
+import * as THREE from "three";
+
+type Platform = "aircraft" | "vessel" | "uav" | "usv";
+type ModelProps = {
+  onSelect: (name: string) => void;
+  wireframe?: boolean;
+  simulation?: boolean;
+  platform: Platform;
+};
+
+const palette = {
+  airframe: "#899ba4",
+  airframeDark: "#536b78",
+  edge: "#b8c7cc",
+  glass: "#28566b",
+  accent: "#53b9ca",
+  deck: "#74868e",
+  hull: "#344e5d",
+  dark: "#1c303a",
+};
+
+function material(color: string, wireframe = false, metalness = 0.58) {
+  return new THREE.MeshStandardMaterial({
+    color,
+    metalness,
+    roughness: 0.38,
+    wireframe,
+  });
+}
+
+function useLoftGeometry({
+  sections,
+  radialSegments = 16,
+}: {
+  sections: Array<{ z: number; rx: number; ry: number; y?: number }>;
+  radialSegments?: number;
+}) {
+  return useMemo(() => {
+    const vertices: number[] = [];
+    const indices: number[] = [];
+    sections.forEach((section) => {
+      for (let i = 0; i <= radialSegments; i += 1) {
+        const angle = (i / radialSegments) * Math.PI * 2;
+        vertices.push(
+          Math.cos(angle) * section.rx,
+          (section.y ?? 0) + Math.sin(angle) * section.ry,
+          section.z,
+        );
+      }
+    });
+    for (let ring = 0; ring < sections.length - 1; ring += 1) {
+      for (let i = 0; i < radialSegments; i += 1) {
+        const a = ring * (radialSegments + 1) + i;
+        const b = a + radialSegments + 1;
+        indices.push(a, a + 1, b, b, a + 1, b + 1);
+      }
+    }
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute("position", new THREE.Float32BufferAttribute(vertices, 3));
+    geometry.setIndex(indices);
+    geometry.computeVertexNormals();
+    return geometry;
+  }, [sections, radialSegments]);
+}
+
+function Part({
+  name,
+  position,
+  scale,
+  color = palette.airframe,
+  wireframe = false,
+  onSelect,
+  geometry,
+  rotation,
+}: {
+  name: string;
+  position: [number, number, number];
+  scale?: [number, number, number];
+  color?: string;
+  wireframe?: boolean;
+  onSelect: (name: string) => void;
+  geometry?: THREE.BufferGeometry;
+  rotation?: [number, number, number];
+}) {
+  return (
+    <mesh
+      name={name}
+      position={position}
+      scale={scale}
+      rotation={rotation}
+      geometry={geometry}
+      castShadow
+      receiveShadow
+      onClick={(event) => {
+        event.stopPropagation();
+        onSelect(name);
+      }}
+    >
+      {!geometry && <boxGeometry args={[1, 1, 1]} />}
+      <meshStandardMaterial
+        color={color}
+        metalness={0.55}
+        roughness={0.38}
+        wireframe={wireframe}
+      />
+    </mesh>
+  );
+}
+
+function Aircraft({ onSelect, wireframe, simulation }: Omit<ModelProps, "platform">) {
+  const root = useRef<THREE.Group>(null);
+  const body = useMemo(
+    () => [
+      { z: -6.6, rx: 0.035, ry: 0.035 },
+      { z: -5.9, rx: 0.16, ry: 0.15 },
+      { z: -4.8, rx: 0.29, ry: 0.27 },
+      { z: -2.8, rx: 0.43, ry: 0.37 },
+      { z: 0.8, rx: 0.48, ry: 0.4 },
+      { z: 3.6, rx: 0.43, ry: 0.35 },
+      { z: 5.3, rx: 0.34, ry: 0.29 },
+      { z: 5.9, rx: 0.22, ry: 0.2 },
+    ],
+    [],
+  );
+  const fuselage = useLoftGeometry({ sections: body, radialSegments: 24 });
+  const wingGeometry = useMemo(() => {
+    const shape = new THREE.Shape();
+    shape.moveTo(0.25, -2.8);
+    shape.lineTo(5.9, 0.3);
+    shape.lineTo(6.25, 0.8);
+    shape.lineTo(5.45, 1.2);
+    shape.lineTo(0.35, 0.72);
+    shape.closePath();
+    const geometry = new THREE.ExtrudeGeometry(shape, {
+      depth: 0.16,
+      bevelEnabled: true,
+      bevelSegments: 3,
+      bevelSize: 0.055,
+      bevelThickness: 0.045,
+    });
+    geometry.rotateX(Math.PI / 2);
+    return geometry;
+  }, []);
+  const tailGeometry = useMemo(() => {
+    const shape = new THREE.Shape();
+    shape.moveTo(0.2, -1.25);
+    shape.lineTo(2.5, 0.15);
+    shape.lineTo(2.35, 0.62);
+    shape.lineTo(0.2, 0.48);
+    shape.closePath();
+    const geometry = new THREE.ExtrudeGeometry(shape, {
+      depth: 0.12,
+      bevelEnabled: true,
+      bevelSize: 0.035,
+      bevelThickness: 0.025,
+      bevelSegments: 2,
+    });
+    geometry.rotateX(Math.PI / 2);
+    return geometry;
+  }, []);
+
+  useFrame(({ clock }) => {
+    if (!root.current) return;
+    root.current.position.y = simulation ? Math.sin(clock.elapsedTime * 0.7) * 0.1 : 0;
+    root.current.rotation.z = simulation ? Math.sin(clock.elapsedTime * 0.35) * 0.012 : 0;
+  });
+
+  return (
+    <group ref={root} name="FX-01 conceptual aircraft">
+      <mesh
+        name="fuselage"
+        geometry={fuselage}
+        onClick={(event) => { event.stopPropagation(); onSelect("fuselage"); }}
+        castShadow
+      >
+        <meshStandardMaterial color={palette.airframe} metalness={0.62} roughness={0.34} wireframe={wireframe} />
+      </mesh>
+      {[-1, 1].map((side) => (
+        <group key={side} scale={[side, 1, 1]}>
+          <mesh
+            name={side < 0 ? "port wing" : "starboard wing"}
+            geometry={wingGeometry}
+            onClick={(event) => { event.stopPropagation(); onSelect(side < 0 ? "port wing" : "starboard wing"); }}
+            castShadow
+          >
+            <meshStandardMaterial color={palette.airframeDark} metalness={0.62} roughness={0.4} wireframe={wireframe} />
+          </mesh>
+          <mesh position={[4.25, 0.02, 0.54]} rotation={[0, 0, -0.08]} castShadow>
+            <boxGeometry args={[1.25, 0.08, 0.2]} />
+            <meshStandardMaterial color={palette.edge} metalness={0.65} roughness={0.32} wireframe={wireframe} />
+          </mesh>
+        </group>
+      ))}
+      <mesh position={[0, 0.37, -2.35]} scale={[0.34, 0.19, 1.45]} castShadow>
+        <sphereGeometry args={[1, 24, 16]} />
+        <meshPhysicalMaterial color={palette.glass} metalness={0.48} roughness={0.14} clearcoat={1} clearcoatRoughness={0.1} />
+      </mesh>
+      {[-1, 1].map((side) => (
+        <group key={side} scale={[side, 1, 1]}>
+          <mesh position={[0.42, 0.42, 4.05]} rotation={[0.04, 0, -0.12]} castShadow>
+            <boxGeometry args={[0.13, 1.45, 1.48]} />
+            <meshStandardMaterial color={palette.airframeDark} metalness={0.58} roughness={0.42} wireframe={wireframe} />
+          </mesh>
+          <mesh position={[0.56, -0.08, 3.1]} rotation={[0, 0, 0.08]} castShadow>
+            <cylinderGeometry args={[0.27, 0.32, 0.9, 20]} />
+            <meshStandardMaterial color={palette.dark} metalness={0.72} roughness={0.3} wireframe={wireframe} />
+          </mesh>
+          <mesh position={[0.55, -0.08, 3.57]} rotation={[Math.PI / 2, 0, 0]}>
+            <torusGeometry args={[0.23, 0.055, 8, 24]} />
+            <meshStandardMaterial color={palette.edge} metalness={0.78} roughness={0.28} />
+          </mesh>
+          <Part name={side < 0 ? "port intake" : "starboard intake"} position={[side * 0.48, -0.19, 0.15]} scale={[0.38, 0.42, 1.25]} color={palette.dark} onSelect={onSelect} wireframe={wireframe} />
+        </group>
+      ))}
+      <mesh geometry={tailGeometry} position={[0, 0.04, 4.55]} castShadow>
+        <meshStandardMaterial color={palette.airframeDark} metalness={0.58} roughness={0.4} wireframe={wireframe} />
+      </mesh>
+      <mesh position={[0, -0.02, 5.55]}>
+        <cylinderGeometry args={[0.2, 0.32, 0.5, 24]} />
+        <meshStandardMaterial color="#26343b" metalness={0.8} roughness={0.25} wireframe={wireframe} />
+      </mesh>
+      <mesh position={[0, 0.08, -6.58]}>
+        <sphereGeometry args={[0.075, 12, 10]} />
+        <meshStandardMaterial color={palette.accent} emissive={palette.accent} emissiveIntensity={1.2} />
+      </mesh>
+    </group>
+  );
+}
+
+function AerialDrone({ onSelect, wireframe, simulation }: Omit<ModelProps, "platform">) {
+  const root = useRef<THREE.Group>(null);
+  useFrame(({ clock }) => {
+    if (!root.current) return;
+    root.current.position.y = simulation ? 1.7 + Math.sin(clock.elapsedTime * 1.35) * 0.12 : 0;
+    root.current.rotation.y = simulation ? Math.sin(clock.elapsedTime * 0.22) * 0.08 : 0;
+  });
+  return (
+    <group ref={root} name="UAV-02 quadrotor demonstrator">
+      <mesh name="UAV central fuselage" castShadow onClick={(event) => { event.stopPropagation(); onSelect("UAV central fuselage"); }}>
+        <capsuleGeometry args={[0.38, 1.35, 8, 24]} />
+        <meshStandardMaterial color={palette.airframe} metalness={0.6} roughness={0.34} wireframe={wireframe} />
+      </mesh>
+      <mesh position={[0, -0.42, -0.32]} castShadow>
+        <sphereGeometry args={[0.3, 20, 16]} />
+        <meshPhysicalMaterial color={palette.glass} metalness={0.55} roughness={0.15} clearcoat={1} />
+      </mesh>
+      {[[1, 1], [-1, 1], [1, -1], [-1, -1]].map(([x, z], index) => (
+        <group key={index} position={[x * 1.42, 0, z * 1.42]} rotation={[0, Math.PI / 4, 0]}>
+          <mesh rotation={[0, 0, Math.PI / 2]} castShadow>
+            <cylinderGeometry args={[0.075, 0.11, 2.05, 16]} />
+            <meshStandardMaterial color={palette.dark} metalness={0.72} roughness={0.3} wireframe={wireframe} />
+          </mesh>
+          <mesh position={[0, 0.13, 0]} castShadow>
+            <cylinderGeometry args={[0.22, 0.28, 0.2, 24]} />
+            <meshStandardMaterial color={palette.airframeDark} metalness={0.7} roughness={0.3} wireframe={wireframe} />
+          </mesh>
+          <mesh position={[0, 0.25, 0]}>
+            <cylinderGeometry args={[0.42, 0.42, 0.035, 32]} />
+            <meshStandardMaterial color={palette.edge} metalness={0.72} roughness={0.28} wireframe={wireframe} />
+          </mesh>
+          <mesh position={[0, 0.29, 0]} rotation={[0, index * 0.7, 0]}>
+            <boxGeometry args={[0.82, 0.025, 0.055]} />
+            <meshStandardMaterial color={palette.accent} metalness={0.5} roughness={0.3} wireframe={wireframe} />
+          </mesh>
+        </group>
+      ))}
+      <Part name="gimbal optical sensor" position={[0, -0.58, -0.25]} scale={[0.42, 0.34, 0.42]} color={palette.dark} onSelect={onSelect} wireframe={wireframe} />
+    </group>
+  );
+}
+
+function Vessel({ onSelect, wireframe, simulation, usv }: Omit<ModelProps, "platform"> & { usv: boolean }) {
+  const root = useRef<THREE.Group>(null);
+  const hullGeometry = useMemo(() => {
+    const shape = new THREE.Shape();
+    shape.moveTo(0, -10);
+    shape.lineTo(1.25, -7.5);
+    shape.lineTo(1.85, -3.5);
+    shape.lineTo(2.05, 4.8);
+    shape.lineTo(1.35, 9.1);
+    shape.lineTo(-1.35, 9.1);
+    shape.lineTo(-2.05, 4.8);
+    shape.lineTo(-1.85, -3.5);
+    shape.lineTo(-1.25, -7.5);
+    shape.closePath();
+    const geometry = new THREE.ExtrudeGeometry(shape, {
+      depth: 1.05,
+      bevelEnabled: true,
+      bevelSegments: 4,
+      bevelSize: 0.18,
+      bevelThickness: 0.16,
+    });
+    geometry.rotateX(Math.PI / 2);
+    geometry.computeVertexNormals();
+    return geometry;
+  }, []);
+  const lengthScale = usv ? 0.62 : 1;
+  useFrame(({ clock }) => {
+    if (!root.current) return;
+    root.current.position.y = simulation ? Math.sin(clock.elapsedTime * 0.8) * 0.075 : 0;
+    root.current.rotation.z = simulation ? Math.sin(clock.elapsedTime * 0.38) * 0.009 : 0;
+  });
+  return (
+    <group ref={root} scale={[lengthScale, usv ? 0.72 : 1, lengthScale]} name={usv ? "USV-03 surface craft" : "NV-01 maritime vessel"}>
+      <mesh
+        name={usv ? "USV hull" : "ship hull"}
+        geometry={hullGeometry}
+        position={[0, -0.48, 0]}
+        castShadow
+        receiveShadow
+        onClick={(event) => { event.stopPropagation(); onSelect(usv ? "USV hull" : "ship hull"); }}
+      >
+        <meshStandardMaterial color={palette.hull} metalness={0.58} roughness={0.38} wireframe={wireframe} />
+      </mesh>
+      <Part name="main deck" position={[0, 0.02, 0]} scale={[usv ? 2.7 : 3.8, 0.18, 17]} color={palette.deck} onSelect={onSelect} wireframe={wireframe} />
+      <Part name="bow deck" position={[0, 0.11, -7.1]} scale={[2.3, 0.12, 2.9]} color="#9aa8aa" onSelect={onSelect} wireframe={wireframe} />
+      {usv ? (
+        <>
+          <Part name="autonomy module" position={[0, 0.72, -0.9]} scale={[1.7, 1.15, 2.5]} color={palette.airframeDark} onSelect={onSelect} wireframe={wireframe} />
+          <Part name="sensor mast" position={[0, 1.75, -1.1]} scale={[0.12, 1.55, 0.12]} color={palette.edge} onSelect={onSelect} wireframe={wireframe} />
+          <mesh position={[0, 2.58, -1.1]}>
+            <sphereGeometry args={[0.34, 20, 16]} />
+            <meshStandardMaterial color={palette.accent} metalness={0.55} roughness={0.3} wireframe={wireframe} />
+          </mesh>
+        </>
+      ) : (
+        <>
+          <Part name="command bridge" position={[0, 1.15, -2.6]} scale={[2.45, 1.95, 3.55]} color="#84979e" onSelect={onSelect} wireframe={wireframe} />
+          <Part name="bridge glazing" position={[0, 1.95, -4.42]} scale={[2.05, 0.46, 0.08]} color={palette.glass} onSelect={onSelect} wireframe={wireframe} />
+          {[-1, 1].map((side) => (
+            <group key={side}>
+              {[-3.8, -3.1, -2.4, -1.7].map((z) => (
+                <mesh key={z} position={[side * 1.235, 1.25, z]}>
+                  <boxGeometry args={[0.035, 0.24, 0.32]} />
+                  <meshStandardMaterial color="#183747" metalness={0.5} roughness={0.2} />
+                </mesh>
+              ))}
+            </group>
+          ))}
+          <Part name="aft hangar" position={[0, 0.83, 5.1]} scale={[2.75, 1.35, 3.15]} color="#71868f" onSelect={onSelect} wireframe={wireframe} />
+          <Part name="sensor mast" position={[0, 2.8, -2.35]} scale={[0.16, 2.2, 0.16]} color={palette.edge} onSelect={onSelect} wireframe={wireframe} />
+          <mesh position={[0, 4.05, -2.35]}>
+            <boxGeometry args={[1.05, 0.22, 0.72]} />
+            <meshStandardMaterial color={palette.accent} metalness={0.55} roughness={0.32} wireframe={wireframe} />
+          </mesh>
+          <mesh position={[0, 1.65, 5.1]}>
+            <boxGeometry args={[2.9, 0.06, 3.3]} />
+            <meshStandardMaterial color="#273e49" metalness={0.4} roughness={0.5} wireframe={wireframe} />
+          </mesh>
+        </>
+      )}
+      {[-1, 1].map((side) => (
+        <group key={side}>
+          {[-6, -3, 0, 3, 6].map((z) => (
+            <mesh key={z} position={[side * (usv ? 1.35 : 1.92), 0.25, z]}>
+              <cylinderGeometry args={[0.035, 0.035, 0.52, 8]} />
+              <meshStandardMaterial color={palette.edge} metalness={0.7} roughness={0.3} />
+            </mesh>
+          ))}
+        </group>
+      ))}
+    </group>
+  );
+}
+
+export function PlatformModel(props: ModelProps) {
+  if (props.platform === "uav") return <AerialDrone {...props} />;
+  if (props.platform === "vessel" || props.platform === "usv") {
+    return <Vessel {...props} usv={props.platform === "usv"} />;
+  }
+  return <Aircraft {...props} />;
+}
