@@ -20,6 +20,8 @@ type State = {
   domain: Domain;
   selectedEntity: string | null;
   selectedPart: string | null;
+  hiddenParts: string[];
+  soloPart: string | null;
   simulation: boolean;
   simulationState: SimulationState;
   overlays: Record<OverlayId, boolean>;
@@ -33,6 +35,8 @@ type State = {
   setDomain: (domain: Domain) => void;
   setSelectedEntity: (entity: string | null) => void;
   setSelectedPart: (part: string | null) => void;
+  togglePartVisibility: (part: string) => void;
+  setSoloPart: (part: string | null) => void;
   setSimulation: (running: boolean) => void;
   setSimulationPaused: (paused: boolean) => void;
   setTimeScale: (scale: 0.5 | 1 | 2) => void;
@@ -63,6 +67,8 @@ export const useWorkspaceStore = create<State>((set) => ({
   domain: "aerial",
   selectedEntity: "FX-01",
   selectedPart: null,
+  hiddenParts: [],
+  soloPart: null,
   simulation: false,
   simulationState: initialTelemetry,
   overlays: initialOverlays,
@@ -72,10 +78,12 @@ export const useWorkspaceStore = create<State>((set) => ({
   setCamera: (camera) => set({ camera }),
   setDisplay: (display) => set({ display, viewMode: display === "wireframe" ? "wireframe" : "shaded" }),
   setViewMode: (viewMode) => set({ viewMode, display: viewMode === "wireframe" ? "wireframe" : "solid" }),
-  setPlatform: (platform) => set({ platform, domain: domainFor(platform), selectedEntity: platform, selectedPart: null, view: "iso", exploded: 0 }),
+  setPlatform: (platform) => set({ platform, domain: domainFor(platform), selectedEntity: platform, selectedPart: null, hiddenParts: [], soloPart: null, view: "iso", exploded: 0 }),
   setDomain: (domain) => set({ domain }),
   setSelectedEntity: (selectedEntity) => set({ selectedEntity }),
   setSelectedPart: (selectedPart) => set({ selectedPart }),
+  togglePartVisibility: (part) => set((state) => ({ hiddenParts: state.hiddenParts.includes(part) ? state.hiddenParts.filter((item) => item !== part) : [...state.hiddenParts, part], soloPart: null })),
+  setSoloPart: (soloPart) => set({ soloPart }),
   setSimulation: (simulation) => set((state) => ({
     simulation,
     simulationState: { ...state.simulationState, paused: !simulation },
