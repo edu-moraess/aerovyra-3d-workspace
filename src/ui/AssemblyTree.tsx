@@ -35,7 +35,7 @@ const hierarchy: Record<Platform, { id: string; label: string; kind: string }[]>
     { id: "bow deck", label: "Bow Deck", kind: "DECK SYSTEM" },
     { id: "autonomy module", label: "Autonomy Module", kind: "MISSION SYSTEM" },
     { id: "sensor mast", label: "Sensor Mast", kind: "SENSOR SYSTEM" },
-  ],,
+  ],
 
   "gripen-e": [
     { id: "fuselage", label: "Fuselage", kind: "PRIMARY STRUCTURE" }, { id: "cockpit canopy", label: "Cockpit Canopy", kind: "COCKPIT" },
