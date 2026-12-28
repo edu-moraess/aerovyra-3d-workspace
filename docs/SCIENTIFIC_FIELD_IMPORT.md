@@ -70,3 +70,23 @@ const checksumSha256 = createHash("sha256")
 ## Geometry fingerprint
 
 The optional `meshGeometrySha256` field is required for viewport rendering. It is SHA-256 over UTF-8 `JSON.stringify({ positions, indices })`, where `positions` is the active mesh's ordered XYZ position triples flattened into a number array and `indices` is its ordered index array (or `null` for non-indexed geometry). This detects vertex reordering and index-topology changes. The importer still accepts older envelopes for metadata inspection, but they will not color the model until this fingerprint is supplied. A matching fingerprint establishes structural correspondence only; it does not validate units, coordinate frames, solver setup or engineering correctness.
+
+### Generating the mesh fingerprint outside the viewer
+
+When exporting a dataset, compute the fingerprint from the exact mesh arrays that the field values use. Example in Node.js:
+
+```js
+import { createHash } from "node:crypto";
+
+const positions = [
+  0, 0, 0,
+  1, 0, 0,
+  0, 1, 0,
+]; // ordered XYZ triples
+const indices = [0, 1, 2]; // use null for non-indexed geometry
+const meshGeometrySha256 = createHash("sha256")
+  .update(JSON.stringify({ positions, indices }), "utf8")
+  .digest("hex");
+```
+
+Do not reorder, quantize, transform or round the arrays between fingerprint generation and import. The fingerprint must be calculated from the exact geometry representation loaded by the viewer.
