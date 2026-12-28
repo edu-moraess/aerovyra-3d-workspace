@@ -550,7 +550,7 @@ export default function App() {
                     <span className="prop-value mono">{platformDefinition?.model.unit ?? "—"}</span>
                   </div>
                   <p style={{ color: "var(--text-tertiary)", fontSize: 9, lineHeight: 1.45, marginTop: 7 }}>
-                    {platformDefinition?.metadata.description ?? "No platform description is available."}
+                    {typeof platformDefinition?.metadata.description === "string" ? platformDefinition.metadata.description : "No platform description is available."}
                   </p>
                 </div>
                 <div className="empty-inspector">
