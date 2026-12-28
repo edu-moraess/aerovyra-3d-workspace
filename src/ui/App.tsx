@@ -20,6 +20,7 @@ import EngineeringWorkbench from "./EngineeringWorkbench";
 import AssemblyTree from "./AssemblyTree";
 import LayerManager from "./panels/LayerManager";
 import ProvenanceDisclosure from "./panels/ProvenanceDisclosure";
+import RadarScope from "./panels/RadarScope";
 import { getWorkspacePlatformDefinition } from "../domain/platforms/workspaceAdapter";
 import { useWorkspaceStore, type Platform, type Domain } from "../store/workspaceStore";
 
@@ -84,7 +85,7 @@ const domainOptions: { id: Domain; label: string }[] = [
 
 export default function App() {
   const [fps, setFps] = useState<number | null>(null);
-  const [dockTab, setDockTab] = useState<"telemetry" | "timeline" | "diagnostics">("telemetry");
+  const [dockTab, setDockTab] = useState<"telemetry" | "timeline" | "radar" | "diagnostics">("telemetry");
   const [mobilePanel, setMobilePanel] = useState<"registry" | "inspector" | null>(null);
   const [registryFilter, setRegistryFilter] = useState<"all" | "aerial" | "maritime">("all");
 
@@ -672,6 +673,12 @@ export default function App() {
               TIMELINE
             </button>
             <button
+              className={`dock-tab ${dockTab === "radar" ? "active" : ""}`}
+              onClick={() => setDockTab("radar")}
+            >
+              RADAR
+            </button>
+            <button
               className={`dock-tab ${dockTab === "diagnostics" ? "active" : ""}`}
               onClick={() => setDockTab("diagnostics")}
             >
@@ -860,6 +867,8 @@ export default function App() {
                 )}
               </div>
             )}
+
+            {dockTab === "radar" && <RadarScope />}
 
             {dockTab === "diagnostics" && (
               <div style={{ color: "var(--text-tertiary)", fontSize: 11, padding: 8 }}>
