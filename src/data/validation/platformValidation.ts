@@ -8,7 +8,9 @@ const isNonEmptyString = (value: unknown): value is string =>
   typeof value === "string" && value.trim().length > 0;
 
 const isIsoDate = (value: unknown): value is string =>
-  typeof value === "string" && !Number.isNaN(Date.parse(value));
+  typeof value === "string" &&
+  /^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$/.test(value) &&
+  !Number.isNaN(Date.parse(value));
 
 export function validateProvenance(value: unknown): value is ProvenanceRecord {
   if (!isRecord(value)) return false;
@@ -45,6 +47,8 @@ export function validateMassProperties(value: unknown): value is MassProperties 
       inertia.every((entry) => typeof entry === "number" && Number.isFinite(entry))
     )) &&
     isNonEmptyString(value.referenceFrame) &&
+    isRecord(value.provenance) &&
+    isSupportedSchemaVersion("platform", String(value.provenance.schemaVersion)) &&
     validateProvenance(value.provenance)
   );
 }
@@ -100,6 +104,8 @@ export function validatePlatformDefinition(value: unknown): value is PlatformDef
       !["euler", "quaternion"].includes(String(item.orientationFormat)) ||
       !["optical", "infrared", "radar", "navigation", "environmental", "comms"].includes(String(item.type)) ||
       !["online", "degraded", "offline", "unknown"].includes(String(item.status)) ||
+      !isRecord(item.provenance) ||
+      !isSupportedSchemaVersion("platform", String(item.provenance.schemaVersion)) ||
       !validateProvenance(item.provenance)
     ) return false;
   }
