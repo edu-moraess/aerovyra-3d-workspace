@@ -155,10 +155,24 @@ function World({ onSelect }: { onSelect: (name: string) => void }) {
   const simulation = useWorkspaceStore((s) => s.simulation);
   const night = useWorkspaceStore((s) => s.night);
   const overlays = useWorkspaceStore((s) => s.overlays);
+  const exploded = useWorkspaceStore((s) => s.exploded);
   const layers = useLayerStore((s) => s.enabled);
   const maritime = domain === "maritime";
   const definition = getPlatformById(catalog[platform]);
   const { scene } = useThree();
+  useEffect(() => {
+    const assembly = scene.getObjectByName("platform-assembly");
+    assembly?.traverse((object) => {
+      if (!(object as THREE.Mesh).isMesh) return;
+      const mesh = object as THREE.Mesh;
+      if (!mesh.userData.explodeBase) mesh.userData.explodeBase = mesh.position.clone();
+      const base = mesh.userData.explodeBase as THREE.Vector3;
+      const direction = base.clone();
+      if (direction.lengthSq() < 0.01) direction.set(0, 1, 0);
+      direction.normalize();
+      mesh.position.copy(base).addScaledVector(direction, exploded * 0.012);
+    });
+  }, [scene, platform, exploded]);
   useEffect(() => {
     const assembly = scene.getObjectByName("platform-assembly");
     assembly?.traverse((object) => {
