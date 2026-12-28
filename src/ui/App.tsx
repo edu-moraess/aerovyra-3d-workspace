@@ -454,6 +454,19 @@ export default function App() {
                       <span className="prop-label">Position</span>
                       <span className="prop-value mono">{selectedSensor.position.map((value) => value.toFixed(2)).join(", ")} m</span>
                     </div>
+                    <details className="metric-provenance">
+                      <summary>
+                        <span className={`origin-badge ${selectedSensor.provenance.origin}`}>{selectedSensor.provenance.origin}</span>
+                        <span>SENSOR PROVENANCE</span>
+                        <span className="provenance-validation">{selectedSensor.provenance.validationStatus}</span>
+                      </summary>
+                      <div className="metric-provenance-grid">
+                        <span>Source ID</span><strong>{selectedSensor.provenance.sourceId}</strong>
+                        <span>Source type</span><strong>{selectedSensor.provenance.sourceType}</strong>
+                        <span>Schema</span><strong>{selectedSensor.provenance.schemaVersion}</strong>
+                        <span>Description</span><strong>{selectedSensor.provenance.description ?? "Not supplied"}</strong>
+                      </div>
+                    </details>
                   </div>
                 )}
 
