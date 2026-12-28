@@ -211,6 +211,8 @@ function World({ onSelect }: { onSelect: (name: string) => void }) {
   const night = useWorkspaceStore((s) => s.night);
   const overlays = useWorkspaceStore((s) => s.overlays);
   const exploded = useWorkspaceStore((s) => s.exploded);
+  const hiddenParts = useWorkspaceStore((s) => s.hiddenParts);
+  const soloPart = useWorkspaceStore((s) => s.soloPart);
   const layers = useLayerStore((s) => s.enabled);
   const maritime = domain === "maritime";
   const definition = getPlatformById(catalog[platform]);
@@ -228,6 +230,18 @@ function World({ onSelect }: { onSelect: (name: string) => void }) {
       mesh.position.copy(base).addScaledVector(direction, (overlays.exploded ? exploded : 0) * 0.012);
     });
   }, [scene, platform, exploded, overlays.exploded]);
+  useEffect(() => {
+    const assembly = scene.getObjectByName("platform-assembly");
+    if (!assembly) return;
+    const selectedObject = soloPart ? assembly.getObjectByName(soloPart) : null;
+    const visibleAncestors = new Set<THREE.Object3D>();
+    let parent = selectedObject;
+    while (parent) { visibleAncestors.add(parent); if (parent === assembly) break; parent = parent.parent; }
+    assembly.traverse((object) => {
+      if (!object.name) return;
+      object.visible = soloPart ? visibleAncestors.has(object) : !hiddenParts.includes(object.name);
+    });
+  }, [scene, platform, hiddenParts, soloPart]);
   useEffect(() => {
     const assembly = scene.getObjectByName("platform-assembly");
     const plane = new THREE.Plane(new THREE.Vector3(1, 0, 0), 0);
