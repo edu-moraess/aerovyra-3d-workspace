@@ -362,6 +362,16 @@ function World({ onSelect }: { onSelect: (name: string) => void }) {
       <mesh name={sensor.id} onClick={(event) => { event.stopPropagation(); onSelect(sensor.id); }}><sphereGeometry args={[.13, 16, 12]} /><meshPhysicalMaterial color="#22d3ee" emissive="#0b8297" emissiveIntensity={1.3} metalness={.4} roughness={.2} /></mesh>
       <mesh rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[.24, .014, 6, 28]} /><meshBasicMaterial color="#22d3ee" transparent opacity={.75} /></mesh>
     </group>)}
+    {layers.explainability && definition && <Html position={[0, 5.2, 0]} center distanceFactor={20} style={{ pointerEvents: "none" }}>
+      <div className="scene-callout" role="note" aria-label="Platform explainability and provenance">
+        <strong>{definition.id} · MODEL BASIS</strong><br />
+        FIDELITY: {String(definition.metadata.fidelity ?? "UNSPECIFIED").replace(/-/g, " ").toUpperCase()}<br />
+        FORMAT: {definition.model.format.toUpperCase()} · FRAME: {definition.model.coordinateSystem}<br />
+        ORIGIN: {definition.provenance.origin.toUpperCase()} · SCHEMA: {definition.provenance.schemaVersion}<br />
+        SENSORS: {definition.sensors.length} · FOV DEFINITIONS: {definition.sensors.filter((sensor) => sensor.fov !== undefined).length}<br />
+        {definition.provenance.description ?? "No additional provenance description supplied."}
+      </div>
+    </Html>}
     {Object.values(overlays).some(Boolean) && <EngineeringOverlays maritime={maritime} platform={platform} />}
     <CameraRig /><GizmoHelper alignment="top-right" margin={[72, 72]}><GizmoViewport axisColors={["#ef6b68", "#68c99a", "#65bde0"]} labelColor="#dcebf0" /></GizmoHelper>
   </>;
