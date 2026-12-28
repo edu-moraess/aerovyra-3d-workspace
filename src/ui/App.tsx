@@ -19,6 +19,7 @@ import Scene from "../core/Scene";
 import EngineeringWorkbench from "./EngineeringWorkbench";
 import AssemblyTree from "./AssemblyTree";
 import LayerManager from "./panels/LayerManager";
+import ProvenanceDisclosure from "./panels/ProvenanceDisclosure";
 import { getWorkspacePlatformDefinition } from "../domain/platforms/workspaceAdapter";
 import { useWorkspaceStore, type Platform, type Domain } from "../store/workspaceStore";
 
@@ -620,8 +621,8 @@ export default function App() {
                     <small>{isMaritime ? "Speed" : "Altitude"}</small>
                     <strong>
                       {isMaritime
-                        ? simulationState.speed.toFixed(0)
-                        : Math.round(simulationState.altitude).toLocaleString("en-US")}
+                        ? telemetryDisplaySample.speed.toFixed(0)
+                        : Math.round(telemetryDisplaySample.altitude).toLocaleString("en-US")}
                     </strong>
                     <em>{isMaritime ? "kt" : "m"}</em>
                   </div>
@@ -629,7 +630,7 @@ export default function App() {
                     <small>{isMaritime ? "Heading" : "Airspeed"}</small>
                     <strong>
                       {isMaritime
-                        ? String(Math.round(simulationState.heading)).padStart(3, "0")
+                        ? String(Math.round(telemetryDisplaySample.heading)).padStart(3, "0")
                         : simulationState.speed.toFixed(0)}
                     </strong>
                     <em>{isMaritime ? "°" : "kt"}</em>
@@ -638,25 +639,22 @@ export default function App() {
                     <small>{isMaritime ? "Heave / Trim" : "Pitch / Roll"}</small>
                     <strong>
                       {isMaritime
-                        ? simulationState.heave.toFixed(2)
-                        : simulationState.pitch.toFixed(1)}
+                        ? telemetryDisplaySample.heave.toFixed(2)
+                        : telemetryDisplaySample.pitch.toFixed(1)}
                     </strong>
                     <em>
                       {isMaritime
-                        ? `TRIM ${simulationState.trim.toFixed(1)}°`
-                        : `ROLL ${simulationState.roll.toFixed(1)}°`}
+                        ? `TRIM ${telemetryDisplaySample.trim.toFixed(1)}°`
+                        : `ROLL ${telemetryDisplaySample.roll.toFixed(1)}°`}
                     </em>
                   </div>
                 </div>
+                <ProvenanceDisclosure sample={telemetryDisplaySample} />
 
                 <div className="dock-actions">
                   <span className="clock">
-                    MISSION{" "}
-                    <strong>
-                      {new Date((simulationState.telemetryHistory.length || 0) * 1000)
-                        .toISOString()
-                        .slice(11, 19)}
-                    </strong>
+                    SAMPLE TIME{" "}
+                    <strong>{new Date(telemetryDisplaySample.time).toLocaleTimeString()}</strong>
                   </span>
 
                   <button
@@ -698,7 +696,7 @@ export default function App() {
                       <span className="clock">
                         TIME <strong>{new Date(timelineSample.time).toLocaleTimeString()}</strong>
                       </span>
-                      <span className="disclaimer">Synthetic telemetry · illustrative history</span>
+                      <span className={`origin-badge ${timelineSample.origin}`}>{timelineSample.origin}</span>
                       <div style={{ display: "flex", gap: 6, marginLeft: "auto" }}>
                         <button
                           className={`sim-btn ${timelinePlaying ? "running" : ""}`}
@@ -776,6 +774,7 @@ export default function App() {
                         <em>TRIM {timelineSample.trim.toFixed(1)}°</em>
                       </div>
                     </div>
+                    <ProvenanceDisclosure sample={timelineSample} />
                     <p style={{ color: "var(--text-tertiary)", fontSize: 9, lineHeight: 1.4, margin: 0 }}>
                       Playback scrubs the recorded telemetry snapshots. It does not reconstruct a measured 3D pose or drive certified physical simulation.
                     </p>
