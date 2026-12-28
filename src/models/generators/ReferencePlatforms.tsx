@@ -83,7 +83,8 @@ function Reaper({onSelect,wireframe=false,simulation=false}:Props){
   <Part name="central fuselage" position={[0,0,0]} scale={[.62,.58,7.5]} onSelect={onSelect} wireframe={wireframe}/>
   <Part name="sensor turret" position={[0,-.42,-2.25]} scale={[.72,.62,.85]} color={dark} onSelect={onSelect} wireframe={wireframe}/>
   <Part name="EO IR gimbal" position={[0,-.8,-2.3]} scale={[.34,.34,.34]} color={glass} onSelect={onSelect} wireframe={wireframe}/>
-  <Part name="long span wing" position={[0,.12,-.25]} scale={[18,.16,1.05]} color={metal} onSelect={onSelect} wireframe={wireframe}/>
+  <Surface name="port wing" points={[[.28,-.85],[9,-.08],[8.65,.72],[.3,.48]]} side={-1} color={metal} onSelect={onSelect} wireframe={wireframe}/>
+  <Surface name="starboard wing" points={[[.28,-.85],[9,-.08],[8.65,.72],[.3,.48]]} color={metal} onSelect={onSelect} wireframe={wireframe}/>
   <Part name="port winglet" position={[-8.9,.04,-.2]} scale={[.12,.48,.72]} color={dark} onSelect={onSelect} wireframe={wireframe}/>
   <Part name="starboard winglet" position={[8.9,.04,-.2]} scale={[.12,.48,.72]} color={dark} onSelect={onSelect} wireframe={wireframe}/>
   <Part name="rear V tail port" position={[-.62,.65,3.15]} scale={[.12,1.3,1.65]} rotation={[0,0,-.48]} color={dark} onSelect={onSelect} wireframe={wireframe}/>
