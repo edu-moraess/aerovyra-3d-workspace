@@ -111,14 +111,14 @@ export default function App() {
       <header className="mast">
         <div className="brand">
           <div className="brandmark"><Command size={21} /></div>
-          <div><b>AEROVYRA</b><small>ADVANCED SYSTEMS · SIMULATION LAB</small></div>
+          <div><b>AEROVYRA</b><small>DEFENSE & MARITIME SIMULATION LAB</small></div>
         </div>
         <nav className="domain-tabs" aria-label="Simulation domain">
           <button className={domain === "aerial" ? "active" : ""} onClick={() => chooseDomain("aerial")}>AERIAL</button>
           <button className={domain === "maritime" ? "active" : ""} onClick={() => chooseDomain("maritime")}>MARITIME</button>
           <button className={domain === "model" ? "active" : ""} onClick={() => chooseDomain("model")}>MODEL SPACE</button>
         </nav>
-        <div className="headstate"><i /> {simulation ? "SCENARIO RUNNING" : "LAB ENVIRONMENT READY"} <em>BUILD 0.5</em></div>
+        <div className="headstate"><i /> {simulation ? "SCENARIO RUNNING" : "LOCAL WORKSPACE READY"} <em>BUILD 0.5</em></div>
         <div className="headtools"><button onClick={() => setNight(!night)} aria-label="Toggle lighting">{night ? <Sun size={16} /> : <Moon size={16} />}</button></div>
       </header>
 
