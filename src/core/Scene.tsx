@@ -112,8 +112,10 @@ function CameraRig() {
   const selectedPart = useWorkspaceStore((s) => s.selectedPart);
   const destination = useRef(new THREE.Vector3());
   const targetLook = useRef(new THREE.Vector3(0, 0, 0));
+  const transitioning = useRef(true);
   const distance = distances[platform];
   useEffect(() => {
+    transitioning.current = true;
     if (view === "focus" && selectedPart) {
       const selectedObject = scene.getObjectByName(selectedPart);
       if (selectedObject) {
@@ -134,7 +136,13 @@ function CameraRig() {
   }, [view, distance, selectedPart, scene]);
   useFrame(() => {
     camera.position.lerp(destination.current, .075);
-    if (controls.current) { controls.current.target.lerp(targetLook.current, .075); controls.current.update(); }
+    if (controls.current) {
+      if (transitioning.current) {
+        controls.current.target.lerp(targetLook.current, .075);
+        if (controls.current.target.distanceToSquared(targetLook.current) < .002 && camera.position.distanceToSquared(destination.current) < .02) transitioning.current = false;
+      }
+      controls.current.update();
+    }
   });
   return <OrbitControls ref={controls} makeDefault enableDamping dampingFactor={.075} rotateSpeed={.72} zoomSpeed={.85} panSpeed={.65} minDistance={4} maxDistance={110} />;
 }
