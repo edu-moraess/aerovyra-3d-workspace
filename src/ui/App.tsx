@@ -280,8 +280,9 @@ export default function App() {
                   const Icon = item.icon;
                   return <button className="drawasset" key={item.id} onClick={() => choose(item.id)}><Icon /><span><b>{item.code}</b><small>{item.name}</small></span></button>;
                 })}
+                <AssemblyTree />
               </>
-            ) : <><b>{asset.code} · {asset.name}</b><p>{selected}</p></>}
+            ) : <><b>{asset.code} · {asset.name}</b><p>{selectedPart ?? selected}</p></>}
           </div>
         </div>
       )}
