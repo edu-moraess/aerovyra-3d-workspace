@@ -1626,3 +1626,31 @@ input, select {
   .scientific-field-details { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .scientific-field-import strong { font-size: 9px; }
 }
+
+.scientific-field-range {
+  display: flex;
+  align-items: end;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.scientific-field-range label {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  color: var(--text-tertiary);
+  font-size: 7px;
+  letter-spacing: .07em;
+}
+.scientific-field-range input {
+  width: 112px;
+  height: 25px;
+  padding: 0 6px;
+  border: 1px solid var(--border-subtle, rgba(130, 160, 175, .25));
+  border-radius: 2px;
+  color: var(--text-primary);
+  background: rgba(5, 14, 22, .75);
+  font: 9px var(--font-mono);
+}
+.scientific-field-range button {
+  min-height: 25px;
+}
