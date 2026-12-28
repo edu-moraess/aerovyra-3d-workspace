@@ -182,7 +182,7 @@ export default function App() {
     if (timelinePlaying && timelineSamples.length > 0 && displayedTimelineIndex >= timelineSamples.length - 1) {
       setTimelinePlaying(false);
     }
-  }, [timelinePlaying, timelineSamples, displayedTimelineIndex, timelineCursorSequence, setTimelineCursorSequence]);
+  }, [timelinePlaying, timelineSamples.length, displayedTimelineIndex, timelineCursorSequence, setTimelineCursorSequence]);
 
   useEffect(() => {
     const handleRenderFps = (event: Event) => {
@@ -631,7 +631,7 @@ export default function App() {
                     <strong>
                       {isMaritime
                         ? String(Math.round(telemetryDisplaySample.heading)).padStart(3, "0")
-                        : simulationState.speed.toFixed(0)}
+                        : telemetryDisplaySample.speed.toFixed(0)}
                     </strong>
                     <em>{isMaritime ? "°" : "kt"}</em>
                   </div>
@@ -679,7 +679,11 @@ export default function App() {
                   </select>
 
                   <span className="disclaimer">
-                    Synthetic telemetry · illustrative only · not operational data
+                    {telemetryDisplaySample.origin === "simulated"
+                      ? "Synthetic telemetry · not measured or operational data"
+                      : telemetryDisplaySample.origin === "illustrative"
+                        ? "Static illustrative defaults · not telemetry"
+                        : "Measured source data · inspect provenance and validation"}
                   </span>
                 </div>
               </>
