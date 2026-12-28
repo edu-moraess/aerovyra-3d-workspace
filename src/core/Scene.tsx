@@ -15,7 +15,7 @@ import type { SensorDefinition } from "../domain/platforms/contracts";
 import { buildSensorFovGeometry } from "../visualization/sensors/sensorFovGeometry";
 import { validateSensorFov } from "../data/validation/platformValidation";
 import { useScientificFieldStore } from "../store/scientificFieldStore";
-import { createScientificFieldColorAttribute, scalarValues } from "../visualization/scientific/scientificFieldColors";
+import { createScientificFieldColorAttribute, getScalarRange, scalarValues } from "../visualization/scientific/scientificFieldColors";
 import { getWorkspacePlatformDefinition } from "../domain/platforms/workspaceAdapter";
 import { useLayerStore } from "../store/layerStore";
 import { useWorkspaceStore, type Platform, type View } from "../store/workspaceStore";
@@ -300,9 +300,13 @@ function SensorFovVolume({ sensor }: { sensor: SensorDefinition }) {
 
 function ScientificFieldOverlay() {
   const dataset = useScientificFieldStore((state) => state.dataset);
+  const displayRange = useScientificFieldStore((state) => state.displayRange);
   const geometryEnabled = useLayerStore((state) => state.enabled.geometry);
   const { scene } = useThree();
   const platform = useWorkspaceStore((state) => state.platform);
+  const values = useMemo(() => dataset ? scalarValues(dataset) : [], [dataset]);
+  const autoRange = useMemo(() => getScalarRange(values), [values]);
+  const effectiveRange = displayRange ?? autoRange;
   useEffect(() => {
     if (!dataset || dataset.association !== "vertex" || !geometryEnabled) return;
     const matches: THREE.Mesh[] = [];
@@ -312,10 +316,9 @@ function ScientificFieldOverlay() {
       if (mesh.isMesh && mesh.name === dataset.meshId && mesh.geometry?.getAttribute("position")?.count === dataset.entityCount) matches.push(mesh);
     });
     const overlays: THREE.Mesh[] = [];
-    const values = scalarValues(dataset);
     for (const target of matches) {
       const geometry = target.geometry.clone();
-      geometry.setAttribute("color", createScientificFieldColorAttribute(values));
+      geometry.setAttribute("color", createScientificFieldColorAttribute(values, effectiveRange));
       const material = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.78, side: THREE.DoubleSide, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
       const overlay = new THREE.Mesh(geometry, material);
       overlay.name = "scientific-field-overlay";
@@ -333,13 +336,15 @@ function ScientificFieldOverlay() {
         else material.dispose();
       });
     };
-  }, [dataset, scene, platform, geometryEnabled]);
+  }, [dataset, scene, platform, geometryEnabled, values, effectiveRange]);
   if (!dataset || dataset.association !== "vertex" || !geometryEnabled) return null;
   return <Html position={[0, 5.8, 0]} center distanceFactor={22} style={{ pointerEvents: "none" }}>
     <div className="scene-callout">
       <strong>{dataset.fieldName.toUpperCase()} · {dataset.unit}</strong><br />
       {dataset.valueType === "vector3" ? "VECTOR MAGNITUDE" : "SCALAR FIELD"} · {dataset.provenance.origin.toUpperCase()}<br />
+      RANGE: {effectiveRange.min.toPrecision(4)} — {effectiveRange.max.toPrecision(4)} {dataset.unit}<br />
       MESH: {dataset.meshId} · VERTEX ASSOCIATION
+      <div style={{ width: 180, height: 7, marginTop: 5, background: "linear-gradient(90deg, #293bda, #1cc6a1, #e9d34b, #d93434)" }} />
     </div>
   </Html>;
 }
