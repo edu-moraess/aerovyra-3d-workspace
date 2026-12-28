@@ -50,6 +50,28 @@ function Ocean({ night }: { night: boolean }) {
   return <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -1.45, 0]} receiveShadow><planeGeometry args={[230, 230, 128, 128]} /><primitive object={material} attach="material" /></mesh>;
 }
 
+function Wake({ active }: { active: boolean }) {
+  const mesh = useRef<THREE.Mesh>(null);
+  const geometry = useMemo(() => {
+    const shape = new THREE.Shape();
+    shape.moveTo(0, -8); shape.quadraticCurveTo(-1.4, -4, -2.2, 0);
+    shape.quadraticCurveTo(-1.05, 3.5, 0, 7);
+    shape.quadraticCurveTo(1.05, 3.5, 2.2, 0);
+    shape.quadraticCurveTo(1.4, -4, 0, -8);
+    return new THREE.ShapeGeometry(shape, 24);
+  }, []);
+  useFrame(({ clock }) => {
+    if (!mesh.current) return;
+    mesh.current.scale.x = (active ? 1.05 : .72) + Math.sin(clock.elapsedTime * 1.4) * .035;
+    const material = mesh.current.material as THREE.MeshBasicMaterial;
+    material.opacity = active ? .22 + Math.sin(clock.elapsedTime * 2) * .035 : .08;
+  });
+  useEffect(() => () => geometry.dispose(), [geometry]);
+  return <mesh ref={mesh} geometry={geometry} rotation={[-Math.PI / 2, 0, 0]} position={[0, -1.36, 8]} renderOrder={2}>
+    <meshBasicMaterial color="#a8e3e8" transparent opacity={.12} depthWrite={false} />
+  </mesh>;
+}
+
 function Lighting({ night }: { night: boolean }) {
   return <>
     <ambientLight intensity={night ? .22 : .38} />
@@ -198,7 +220,7 @@ function World({ onSelect }: { onSelect: (name: string) => void }) {
     <color attach="background" args={[night ? "#06101a" : maritime ? "#102b39" : "#0b1420"]} />
     <Sky maritime={maritime} night={night} /><StudioIBL /><Lighting night={night} />
     {layers["domain-context"] && (maritime
-      ? <Ocean night={night} />
+      ? <><Ocean night={night} /><Wake active={simulation} /></>
       : <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -1.65, 0]} receiveShadow><planeGeometry args={[180, 180]} /><meshStandardMaterial color="#0a1620" metalness={.22} roughness={.82} /></mesh>)}
     {layers["domain-context"] && overlays.grid && <Grid position={[0, maritime ? -1.39 : -1.62, 0]} args={[36, 36]} cellSize={maritime ? 2 : 1} cellThickness={.3} cellColor="#244657" sectionSize={5} sectionThickness={.7} sectionColor="#36758a" fadeDistance={34} fadeStrength={1.8} infiniteGrid={false} />}
     {layers.geometry && <group name="platform-assembly"><PlatformModel platform={platform} onSelect={onSelect} wireframe={viewMode === "wireframe" || viewMode === "blueprint"} simulation={simulation && layers["dynamic-state"]} /></group>}
