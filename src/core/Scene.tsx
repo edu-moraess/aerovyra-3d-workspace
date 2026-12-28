@@ -145,7 +145,8 @@ function World({ onSelect }: { onSelect: (name: string) => void }) {
 
   return (
     <>
-      <color attach="background" args={[night ? "#08131d" : sea ? "#173440" : "#111d27]} />
+      <color attach="background" args={[night ? "#08131d" : sea ? "#173440" : "#111d27"]} />
+      <Atmosphere night={night} sea={sea} />
       <ambientLight intensity={night ? 0.5 : 0.75} />
       <hemisphereLight args={["#c6dce6", "#263c46", 1]} />
       <directionalLight
