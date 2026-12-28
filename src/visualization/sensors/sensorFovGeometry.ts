@@ -29,7 +29,7 @@ export function buildSensorFovGeometry(sensor: SensorDefinition): THREE.BufferGe
         sensor.orientation[0], sensor.orientation[1], sensor.orientation[2], "XYZ",
       ))
     : new THREE.Quaternion(
-        sensor.orientation[0], sensor.orientation[1], sensor.orientation[2], sensor.orientation[3],
+        sensor.orientation[0], sensor.orientation[1], sensor.orientation[2], sensor.orientation[3] ?? 1,
       ).normalize();
   geometry.applyQuaternion(orientation);
   geometry.computeVertexNormals();
