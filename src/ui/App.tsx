@@ -19,6 +19,7 @@ import Scene from "../core/Scene";
 import EngineeringWorkbench from "./EngineeringWorkbench";
 import AssemblyTree from "./AssemblyTree";
 import LayerManager from "./panels/LayerManager";
+import { getWorkspacePlatformDefinition } from "../domain/platforms/workspaceAdapter";
 import { useWorkspaceStore, type Platform, type Domain } from "../store/workspaceStore";
 
 const platforms: {
@@ -110,6 +111,16 @@ export default function App() {
   const setTimeScale = useWorkspaceStore((s) => s.setTimeScale);
 
   const asset = platforms.find((p) => p.id === platform)!;
+  const platformDefinition = getWorkspacePlatformDefinition(platform);
+  const selectedSensor = platformDefinition?.sensors.find((sensor) => sensor.id === selectedPart);
+  const selectedComponent = platformDefinition?.components.find(
+    (component) =>
+      component.meshNode === selectedPart ||
+      (selectedSensor !== undefined && component.id === selectedSensor.componentId),
+  );
+  const parentComponent = selectedComponent?.parentId
+    ? platformDefinition?.components.find((component) => component.id === selectedComponent.parentId)
+    : undefined;
   const visiblePlatforms = registryFilter === "all"
     ? platforms
     : platforms.filter((item) => item.domain === registryFilter);
@@ -367,7 +378,7 @@ export default function App() {
                   <div className="inspector-section-title">Selected Component</div>
                   <div className="prop-row">
                     <span className="prop-label">Name</span>
-                    <span className="prop-value mono">{selectedPart}</span>
+                    <span className="prop-value mono">{selectedComponent?.name ?? (selectedSensor ? `${selectedSensor.type} sensor` : selectedPart)}</span>
                   </div>
                   <div className="prop-row">
                     <span className="prop-label">Platform</span>
@@ -377,18 +388,67 @@ export default function App() {
                     <span className="prop-label">Domain</span>
                     <span className="prop-value">{asset.domainLabel}</span>
                   </div>
+                  <div className="prop-row">
+                    <span className="prop-label">Category</span>
+                    <span className="prop-value">{selectedComponent?.category.replace(/_/g, " ").toUpperCase() ?? (selectedSensor ? "SENSOR" : "UNMAPPED SCENE NODE")}</span>
+                  </div>
+                  <div className="prop-row">
+                    <span className="prop-label">Mesh node</span>
+                    <span className="prop-value mono">{selectedComponent?.meshNode ?? selectedPart}</span>
+                  </div>
+                  {selectedComponent && (
+                    <div className="prop-row">
+                      <span className="prop-label">Parent</span>
+                      <span className="prop-value">{parentComponent?.name ?? "Platform root"}</span>
+                    </div>
+                  )}
                 </div>
 
+                {selectedSensor && (
+                  <div className="inspector-section">
+                    <div className="inspector-section-title">Sensor Definition</div>
+                    <div className="prop-row">
+                      <span className="prop-label">Type</span>
+                      <span className="prop-value">{selectedSensor.type.toUpperCase()}</span>
+                    </div>
+                    <div className="prop-row">
+                      <span className="prop-label">Status</span>
+                      <span className="prop-value">{selectedSensor.status.toUpperCase()}</span>
+                    </div>
+                    <div className="prop-row">
+                      <span className="prop-label">Position</span>
+                      <span className="prop-value mono">{selectedSensor.position.map((value) => value.toFixed(2)).join(", ")} m</span>
+                    </div>
+                  </div>
+                )}
+
                 <div className="inspector-section">
-                  <div className="inspector-section-title">Data Origin</div>
+                  <div className="inspector-section-title">Model & Provenance</div>
                   <div className="prop-row">
-                    <span className="prop-label">Provenance</span>
-                    <span className="origin-badge illustrative">Illustrative</span>
+                    <span className="prop-label">Fidelity</span>
+                    <span className="prop-value">{String(platformDefinition?.metadata.fidelity ?? "unavailable").replace(/-/g, " ").toUpperCase()}</span>
+                  </div>
+                  <div className="prop-row">
+                    <span className="prop-label">Format</span>
+                    <span className="prop-value mono">{platformDefinition?.model.format.toUpperCase() ?? "—"}</span>
+                  </div>
+                  <div className="prop-row">
+                    <span className="prop-label">Frame / unit</span>
+                    <span className="prop-value mono">{platformDefinition?.model.coordinateSystem ?? "—"} / {platformDefinition?.model.unit ?? "—"}</span>
+                  </div>
+                  <div className="prop-row">
+                    <span className="prop-label">Origin</span>
+                    <span className="origin-badge illustrative">{selectedSensor?.provenance.origin ?? platformDefinition?.provenance.origin ?? "unavailable"}</span>
                   </div>
                   <div className="prop-row">
                     <span className="prop-label">Schema</span>
-                    <span className="prop-value mono">component.v1</span>
+                    <span className="prop-value mono">{platformDefinition?.provenance.schemaVersion ?? "—"}</span>
                   </div>
+                  <p style={{ color: "var(--text-tertiary)", fontSize: 9, lineHeight: 1.45, marginTop: 7 }}>
+                    {selectedComponent
+                      ? "Component metadata is sourced from the platform registry. Component-specific measured provenance is not yet attached."
+                      : platformDefinition?.provenance.description ?? "No provenance description is available."}
+                  </p>
                 </div>
 
                 <div className="inspector-section">
@@ -407,12 +467,56 @@ export default function App() {
                 </div>
               </>
             ) : (
-              <div className="empty-inspector">
-                <Box size={28} strokeWidth={1.2} style={{ opacity: 0.35 }} />
-                <p>
-                  Select a component in the viewport or hierarchy to inspect properties, provenance and relationships.
-                </p>
-              </div>
+              <>
+                <div className="inspector-section">
+                  <div className="inspector-section-title">Active Platform</div>
+                  <div className="prop-row">
+                    <span className="prop-label">Registry ID</span>
+                    <span className="prop-value mono">{platformDefinition?.id ?? asset.code}</span>
+                  </div>
+                  <div className="prop-row">
+                    <span className="prop-label">Platform</span>
+                    <span className="prop-value">{platformDefinition?.name ?? asset.name}</span>
+                  </div>
+                  <div className="prop-row">
+                    <span className="prop-label">Domain</span>
+                    <span className="prop-value">{platformDefinition?.domain.toUpperCase() ?? asset.domainLabel}</span>
+                  </div>
+                  <div className="prop-row">
+                    <span className="prop-label">Components</span>
+                    <span className="prop-value mono">{platformDefinition?.components.length ?? 0}</span>
+                  </div>
+                  <div className="prop-row">
+                    <span className="prop-label">Sensors</span>
+                    <span className="prop-value mono">{platformDefinition?.sensors.length ?? 0}</span>
+                  </div>
+                  <div className="prop-row">
+                    <span className="prop-label">Fidelity</span>
+                    <span className="prop-value">{String(platformDefinition?.metadata.fidelity ?? "unavailable").replace(/-/g, " ").toUpperCase()}</span>
+                  </div>
+                </div>
+                <div className="inspector-section">
+                  <div className="inspector-section-title">Model Definition</div>
+                  <div className="prop-row">
+                    <span className="prop-label">Format</span>
+                    <span className="prop-value mono">{platformDefinition?.model.format.toUpperCase() ?? "—"}</span>
+                  </div>
+                  <div className="prop-row">
+                    <span className="prop-label">Coordinate frame</span>
+                    <span className="prop-value mono">{platformDefinition?.model.coordinateSystem ?? "—"}</span>
+                  </div>
+                  <div className="prop-row">
+                    <span className="prop-label">Unit</span>
+                    <span className="prop-value mono">{platformDefinition?.model.unit ?? "—"}</span>
+                  </div>
+                  <p style={{ color: "var(--text-tertiary)", fontSize: 9, lineHeight: 1.45, marginTop: 7 }}>
+                    {platformDefinition?.metadata.description ?? "No platform description is available."}
+                  </p>
+                </div>
+                <div className="empty-inspector">
+                  <p>Select a component in the viewport or assembly hierarchy to inspect its registry metadata.</p>
+                </div>
+              </>
             )}
           </div>
         </aside>
