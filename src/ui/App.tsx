@@ -7,6 +7,7 @@ import {
 } from "lucide-react";
 import Scene from "../core/Scene";
 import EngineeringWorkbench from "./EngineeringWorkbench";
+import AssemblyTree from "./AssemblyTree";
 import { useWorkspaceStore, type Platform, type View } from "../store/workspaceStore";
 
 const assets: { id: Platform; code: string; name: string; desc: string; icon: any; domain: string }[] = [
@@ -56,6 +57,7 @@ export default function App() {
   const domain = useWorkspaceStore((s) => s.domain);
   const setDomain = useWorkspaceStore((s) => s.setDomain);
   const setSelectedPart = useWorkspaceStore((s) => s.setSelectedPart);
+  const selectedPart = useWorkspaceStore((s) => s.selectedPart);
   const setPlatform = useWorkspaceStore((s) => s.setPlatform);
   const camera = useWorkspaceStore((s) => s.camera);
   const setCamera = useWorkspaceStore((s) => s.setCamera);
@@ -161,6 +163,7 @@ export default function App() {
               </button>
             );
           })}
+          <AssemblyTree />
           <div className="modules">
             <label>LAB MODULES</label>
             <p><Activity /> Scenario engine <b>READY</b></p>
@@ -209,12 +212,18 @@ export default function App() {
         <aside className="panel inspector">
           <div className="paneltitle"><span><SlidersHorizontal size={14} /> SYSTEM INSPECTOR</span><small>LIVE</small></div>
           <div className="profile"><Box size={22} /><span><b>{asset.code}</b><small>{asset.name}</small></span></div>
-          <label>SELECTED COMPONENT</label><p className="selected">{selected}</p>
+          <label>SELECTED COMPONENT</label><p className="selected">{selectedPart ?? selected}</p>
           <label>PLATFORM PROFILE</label>
           <p className="prop">DOMAIN <b>{asset.domain}</b></p>
           <p className="prop">RENDER <b>{display.toUpperCase()}</b></p>
           <p className="prop">CAMERA <b>{camera.toUpperCase()}</b></p>
           <p className="prop">SIMULATION <b>{simulation ? "RUNNING" : "STANDBY"}</b></p>
+          <label>COMPONENT INSPECTION · CONCEPTUAL</label>
+          <p className="prop">MATERIAL <b>PBR ALLOY / COMPOSITE</b></p>
+          <p className="prop">MASS <b>NOT SPECIFIED</b></p>
+          <p className="prop">REFERENCE ENVELOPE <b>{domain === "maritime" ? "34.0 × 7.6 m" : "13.2 × 12.5 m"}</b></p>
+          <p className="prop">PROPULSION <b>VISUAL DEMO</b></p>
+          <p className="prop">SENSOR STATE <b>ILLUSTRATIVE</b></p>
           <label>LAB STATUS</label>
           <p className="disclaimer">Student portfolio demonstrator. Synthetic telemetry and visual-only scenarios. Not connected to operational systems.</p>
         </aside>
