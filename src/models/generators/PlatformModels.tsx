@@ -1,7 +1,6 @@
-import { useMemo, useRef } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import { RoundedBox } from "@react-three/drei";
-import { useState } from "react";
 import * as THREE from "three";
 import { useWorkspaceStore } from "../../store/workspaceStore";
 
@@ -23,15 +22,6 @@ const palette = {
   hull: "#344e5d",
   dark: "#1c303a",
 };
-
-function material(color: string, wireframe = false, metalness = 0.58) {
-  return new THREE.MeshStandardMaterial({
-    color,
-    metalness,
-    roughness: 0.38,
-    wireframe,
-  });
-}
 
 function useLoftGeometry({
   sections,
