@@ -16,6 +16,7 @@ import { buildSensorFovGeometry } from "../visualization/sensors/sensorFovGeomet
 import { validateSensorFov } from "../data/validation/platformValidation";
 import { useScientificFieldStore } from "../store/scientificFieldStore";
 import { createScientificFieldColorAttribute, getScalarRange, scalarValues } from "../visualization/scientific/scientificFieldColors";
+import { scientificMeshGeometrySha256 } from "../visualization/scientific/scientificMeshFingerprint";
 import { getWorkspacePlatformDefinition } from "../domain/platforms/workspaceAdapter";
 import { useLayerStore } from "../store/layerStore";
 import { useWorkspaceStore, type Platform, type View } from "../store/workspaceStore";
@@ -308,16 +309,35 @@ function ScientificFieldOverlay() {
   const autoRange = useMemo(() => getScalarRange(values), [values]);
   const effectiveRange = displayRange ?? autoRange;
   useEffect(() => {
-    if (!dataset || dataset.association !== "vertex" || !geometryEnabled) return;
-    const matches: THREE.Mesh[] = [];
-    const assembly = scene.getObjectByName("platform-assembly");
-    assembly?.traverse((object) => {
-      const mesh = object as THREE.Mesh;
-      if (mesh.isMesh && mesh.name === dataset.meshId && mesh.geometry?.getAttribute("position")?.count === dataset.entityCount) matches.push(mesh);
-    });
-    if (matches.length !== 1) return;
+    if (!dataset || dataset.association !== "vertex" || !dataset.meshGeometrySha256 || !geometryEnabled) return;
+    let cancelled = false;
     const overlays: THREE.Mesh[] = [];
-    for (const target of matches) {
+    const disposeOverlays = () => {
+      overlays.forEach((overlay) => {
+        overlay.parent?.remove(overlay);
+        overlay.geometry.dispose();
+        const material = overlay.material;
+        if (Array.isArray(material)) material.forEach((item) => item.dispose());
+        else material.dispose();
+      });
+      overlays.length = 0;
+    };
+    const bindWhenGeometryMatches = async () => {
+      const matches: THREE.Mesh[] = [];
+      const assembly = scene.getObjectByName("platform-assembly");
+      assembly?.traverse((object) => {
+        const mesh = object as THREE.Mesh;
+        if (mesh.isMesh && mesh.name === dataset.meshId && mesh.geometry?.getAttribute("position")?.count === dataset.entityCount) matches.push(mesh);
+      });
+      if (matches.length !== 1) return;
+      const target = matches[0];
+      const position = target.geometry.getAttribute("position");
+      const positions: number[] = [];
+      for (let i = 0; i < position.count; i++) positions.push(position.getX(i), position.getY(i), position.getZ(i));
+      const index = target.geometry.getIndex();
+      const indices = index ? Array.from(index.array as ArrayLike<number>) : null;
+      const fingerprint = await scientificMeshGeometrySha256(positions, indices);
+      if (cancelled || fingerprint.toLowerCase() !== dataset.meshGeometrySha256.toLowerCase()) return;
       const geometry = target.geometry.clone();
       geometry.setAttribute("color", createScientificFieldColorAttribute(values, effectiveRange));
       const material = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.78, side: THREE.DoubleSide, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
@@ -327,16 +347,9 @@ function ScientificFieldOverlay() {
       overlay.frustumCulled = false;
       target.add(overlay);
       overlays.push(overlay);
-    }
-    return () => {
-      overlays.forEach((overlay) => {
-        overlay.parent?.remove(overlay);
-        overlay.geometry.dispose();
-        const material = overlay.material;
-        if (Array.isArray(material)) material.forEach((item) => item.dispose());
-        else material.dispose();
-      });
     };
+    void bindWhenGeometryMatches().catch(() => undefined);
+    return () => { cancelled = true; disposeOverlays(); };
   }, [dataset, scene, platform, geometryEnabled, values, effectiveRange]);
   if (!dataset || dataset.association !== "vertex" || !geometryEnabled) return null;
   return <Html position={[0, 5.8, 0]} center distanceFactor={22} style={{ pointerEvents: "none" }}>
