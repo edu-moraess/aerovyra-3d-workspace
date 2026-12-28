@@ -378,7 +378,7 @@ export default function App() {
                   <div className="inspector-section-title">Selected Component</div>
                   <div className="prop-row">
                     <span className="prop-label">Name</span>
-                    <span className="prop-value mono">{selectedComponent?.name ?? (selectedSensor ? `${selectedSensor.type} sensor` : selectedPart)}</span>
+                    <span className="prop-value mono">{selectedSensor ? `${selectedSensor.type} sensor` : selectedComponent?.name ?? selectedPart}</span>
                   </div>
                   <div className="prop-row">
                     <span className="prop-label">Platform</span>
@@ -394,7 +394,7 @@ export default function App() {
                   </div>
                   <div className="prop-row">
                     <span className="prop-label">Mesh node</span>
-                    <span className="prop-value mono">{selectedComponent?.meshNode ?? selectedPart}</span>
+                    <span className="prop-value mono">{selectedSensor?.id ?? selectedComponent?.meshNode ?? selectedPart}</span>
                   </div>
                   {selectedComponent && (
                     <div className="prop-row">
@@ -451,20 +451,22 @@ export default function App() {
                   </p>
                 </div>
 
-                <div className="inspector-section">
-                  <div className="inspector-section-title">Actions</div>
-                  <div style={{ display: "flex", gap: 6, marginTop: 4 }}>
-                    <button
-                      className="sim-btn"
-                      onClick={() => setSoloPart(selectedPart)}
-                    >
-                      <Focus size={12} /> Isolate
-                    </button>
-                    <button className="sim-btn" onClick={() => togglePartVisibility(selectedPart)}>
-                      <Eye size={12} /> Hide
-                    </button>
+                {selectedComponent && !selectedSensor && (
+                  <div className="inspector-section">
+                    <div className="inspector-section-title">Actions</div>
+                    <div style={{ display: "flex", gap: 6, marginTop: 4 }}>
+                      <button
+                        className="sim-btn"
+                        onClick={() => setSoloPart(selectedPart)}
+                      >
+                        <Focus size={12} /> Isolate
+                      </button>
+                      <button className="sim-btn" onClick={() => togglePartVisibility(selectedPart)}>
+                        <Eye size={12} /> Hide
+                      </button>
+                    </div>
                   </div>
-                </div>
+                )}
               </>
             ) : (
               <>
