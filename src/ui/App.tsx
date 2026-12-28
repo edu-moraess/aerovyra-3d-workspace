@@ -225,14 +225,14 @@ export default function App() {
               </span>
             </div>
             <div className="registry-domain-filter" aria-label="Filter platforms by domain">
-              {domainOptions.map((option) => (
+              {(["all", "aerial", "maritime"] as const).map((filter) => (
                 <button
-                  key={option.id}
-                  className={domain === option.id ? "active" : ""}
-                  aria-pressed={domain === option.id}
-                  onClick={() => handleDomainChange(option.id)}
+                  key={filter}
+                  className={registryFilter === filter ? "active" : ""}
+                  aria-pressed={registryFilter === filter}
+                  onClick={() => setRegistryFilter(filter)}
                 >
-                  {option.id === "model" ? "ALL" : option.label}
+                  {filter === "all" ? "ALL" : filter.toUpperCase()}
                 </button>
               ))}
             </div>
