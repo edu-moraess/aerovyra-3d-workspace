@@ -155,7 +155,7 @@ function SensorSweep({ maritime }: { maritime: boolean }) {
     <mesh position={[0, 1.7, 0]} rotation={[Math.PI, 0, 0]}><coneGeometry args={[maritime ? 7 : 9, maritime ? 10 : 13, 48, 1, true]} /><meshBasicMaterial color="#22d3ee" transparent opacity={.075} side={THREE.DoubleSide} depthWrite={false} /></mesh>
     <group ref={sweep} position={[0, 2.2, 0]}>
       <mesh rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[maritime ? 8 : 10, .018, 6, 96]} /><meshBasicMaterial color="#22d3ee" transparent opacity={.6} /></mesh>
-      <mesh><circleGeometry args={[maritime ? 8 : 10, 48, 0, Math.PI / 5]} /><meshBasicMaterial color="#22d3ee" transparent opacity={.13} side={THREE.DoubleSide} depthWrite={false} /></mesh>
+      <mesh rotation={[-Math.PI / 2, 0, 0]}><circleGeometry args={[maritime ? 8 : 10, 48, 0, Math.PI / 5]} /><meshBasicMaterial color="#22d3ee" transparent opacity={.13} side={THREE.DoubleSide} depthWrite={false} /></mesh>
     </group>
   </group>;
 }
@@ -175,7 +175,7 @@ function EngineeringOverlays({ maritime }: { maritime: boolean }) {
       <Html position={[width / 2 + 1, -.8, 0]} center distanceFactor={18}><span className="scene-callout">{maritime ? "LENGTH 34.0 m" : "LENGTH 13.2 m"}</span></Html>
     </group>}
     {overlays.exploded && exploded > 0 && <Html position={[0, 4 + exploded * .035, 0]} center distanceFactor={20}><span className="scene-callout">ASSEMBLY SEPARATION · {exploded}%</span></Html>}
-    {overlays.crossSection && <mesh rotation={[0, 0, Math.PI / 2]}><planeGeometry args={[30, 30]} /><meshBasicMaterial color="#22d3ee" transparent opacity={.08} side={THREE.DoubleSide} /></mesh>}
+    {overlays.crossSection && <mesh rotation={[0, Math.PI / 2, 0]}><planeGeometry args={[30, 30]} /><meshBasicMaterial color="#22d3ee" transparent opacity={.08} side={THREE.DoubleSide} /></mesh>}
   </group>;
 }
 
