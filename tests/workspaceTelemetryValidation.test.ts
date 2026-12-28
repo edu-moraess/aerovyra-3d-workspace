@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { useWorkspaceStore } from "../src/store/workspaceStore";
+import { useWorkspaceStore, type TelemetrySample } from "../src/store/workspaceStore";
 import { validateWorkspaceTelemetrySnapshot } from "../src/data/validation/workspaceTelemetryValidation";
 
 describe("workspace telemetry snapshot validation", () => {
@@ -51,5 +51,35 @@ describe("workspace telemetry snapshot validation", () => {
     const snapshot = useWorkspaceStore.getState().simulationState;
     expect(validateWorkspaceTelemetrySnapshot({ ...snapshot, speed: Number.NaN })).toBe(false);
     expect(validateWorkspaceTelemetrySnapshot({ ...snapshot, sequence: 1.5 })).toBe(false);
+  });
+
+  it("prevents invalid samples from entering the Zustand history", () => {
+    const store = useWorkspaceStore.getState();
+    store.setPlatform("aircraft");
+    const initial = useWorkspaceStore.getState().simulationState;
+    const timestamp = Date.now();
+    const valid: TelemetrySample = {
+      ...initial,
+      time: timestamp,
+      receivedAt: timestamp,
+      sequence: 9001,
+      origin: "simulated",
+      schemaVersion: "telemetry.v1",
+      provenance: {
+        id: "prov-store-boundary",
+        sourceId: "unit-test",
+        sourceType: "unit-test",
+        origin: "simulated",
+        createdAt: new Date(timestamp).toISOString(),
+        receivedAt: new Date(timestamp).toISOString(),
+        schemaVersion: "telemetry.v1",
+        validationStatus: "valid",
+      },
+    };
+    store.updateTelemetry(valid);
+    expect(useWorkspaceStore.getState().simulationState.telemetryHistory).toHaveLength(1);
+    store.updateTelemetry({ ...valid, sequence: 9002, speed: Number.NaN });
+    expect(useWorkspaceStore.getState().simulationState.telemetryHistory).toHaveLength(1);
+    useWorkspaceStore.getState().setPlatform("aircraft");
   });
 });
