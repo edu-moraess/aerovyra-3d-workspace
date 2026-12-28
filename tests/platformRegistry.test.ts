@@ -43,6 +43,16 @@ describe("AEROVYRA platform registry", () => {
     }
   });
 
+  it("registers only an explicitly illustrative sensor FOV fixture", () => {
+    const withFov = PLATFORM_REGISTRY.flatMap((platform) =>
+      platform.sensors.filter((sensor) => sensor.fov !== undefined).map((sensor) => ({ platform, sensor })),
+    );
+    expect(withFov).toHaveLength(1);
+    expect(withFov[0].platform.id).toBe("UAV-02");
+    expect(withFov[0].sensor.provenance.origin).toBe("illustrative");
+    expect(withFov[0].sensor.provenance.description).toContain("not an OEM");
+  });
+
   it("rejects provenance confidence outside the normalized range", () => {
     const provenance = {
       id: "p-1",
