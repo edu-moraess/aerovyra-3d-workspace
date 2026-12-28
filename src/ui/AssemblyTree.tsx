@@ -35,6 +35,43 @@ const hierarchy: Record<Platform, { id: string; label: string; kind: string }[]>
     { id: "bow deck", label: "Bow Deck", kind: "DECK SYSTEM" },
     { id: "autonomy module", label: "Autonomy Module", kind: "MISSION SYSTEM" },
     { id: "sensor mast", label: "Sensor Mast", kind: "SENSOR SYSTEM" },
+  ],,
+
+  "gripen-e": [
+    { id: "fuselage", label: "Fuselage", kind: "PRIMARY STRUCTURE" }, { id: "cockpit canopy", label: "Cockpit Canopy", kind: "COCKPIT" },
+    { id: "port wing", label: "Port Delta Wing", kind: "LIFT SURFACE" }, { id: "starboard wing", label: "Starboard Delta Wing", kind: "LIFT SURFACE" },
+    { id: "port canard", label: "Port Canard", kind: "CONTROL SURFACE" }, { id: "starboard canard", label: "Starboard Canard", kind: "CONTROL SURFACE" },
+    { id: "vertical stabilizer", label: "Vertical Stabilizer", kind: "CONTROL SURFACE" }, { id: "engine nozzle", label: "Engine Nozzle", kind: "PROPULSION" },
+  ],
+  f35a: [
+    { id: "fuselage", label: "Fuselage", kind: "PRIMARY STRUCTURE" }, { id: "cockpit canopy", label: "Cockpit Canopy", kind: "COCKPIT" },
+    { id: "port wing", label: "Port Wing", kind: "LIFT SURFACE" }, { id: "starboard wing", label: "Starboard Wing", kind: "LIFT SURFACE" },
+    { id: "port canted tail", label: "Port Canted Tail", kind: "CONTROL SURFACE" }, { id: "starboard canted tail", label: "Starboard Canted Tail", kind: "CONTROL SURFACE" },
+    { id: "internal equipment bay", label: "Internal Equipment Bay", kind: "MISSION SYSTEM" }, { id: "electro optical sensor", label: "Electro-Optical Sensor", kind: "SENSOR" },
+  ],
+  mq9b: [
+    { id: "central fuselage", label: "Central Fuselage", kind: "PRIMARY STRUCTURE" }, { id: "long span wing", label: "Long-Span Wing", kind: "LIFT SURFACE" },
+    { id: "port winglet", label: "Port Winglet", kind: "CONTROL SURFACE" }, { id: "starboard winglet", label: "Starboard Winglet", kind: "CONTROL SURFACE" },
+    { id: "rear V tail port", label: "Port V-Tail", kind: "CONTROL SURFACE" }, { id: "rear V tail starboard", label: "Starboard V-Tail", kind: "CONTROL SURFACE" },
+    { id: "EO IR gimbal", label: "EO/IR Gimbal", kind: "SENSOR" }, { id: "rear pusher engine", label: "Pusher Engine", kind: "PROPULSION" },
+  ],
+  "quad-uav": [
+    { id: "central avionics fuselage", label: "Central Avionics Body", kind: "PRIMARY STRUCTURE" },
+    { id: "carbon arm 1", label: "Carbon Arm 01", kind: "STRUCTURE" }, { id: "carbon arm 2", label: "Carbon Arm 02", kind: "STRUCTURE" },
+    { id: "carbon arm 3", label: "Carbon Arm 03", kind: "STRUCTURE" }, { id: "carbon arm 4", label: "Carbon Arm 04", kind: "STRUCTURE" },
+    { id: "EO IR gimbal", label: "EO/IR Gimbal", kind: "SENSOR" }, { id: "battery module", label: "Battery Module", kind: "POWER" },
+  ],
+  frigate: [
+    { id: "ship hull", label: "Hull", kind: "PRIMARY STRUCTURE" }, { id: "main deck", label: "Main Deck", kind: "DECK SYSTEM" },
+    { id: "foredeck", label: "Foredeck", kind: "DECK SYSTEM" }, { id: "bridge superstructure", label: "Bridge Superstructure", kind: "SUPERSTRUCTURE" },
+    { id: "integrated sensor mast", label: "Integrated Sensor Mast", kind: "SENSOR SYSTEM" }, { id: "radar panel", label: "Radar Panel", kind: "SENSOR SYSTEM" },
+    { id: "aft flight deck", label: "Aft Flight Deck", kind: "AVIATION SUPPORT" }, { id: "helicopter hangar", label: "Helicopter Hangar", kind: "AVIATION SUPPORT" },
+  ],
+  "patrol-vessel": [
+    { id: "ship hull", label: "Hull", kind: "PRIMARY STRUCTURE" }, { id: "main deck", label: "Main Deck", kind: "DECK SYSTEM" },
+    { id: "foredeck", label: "Foredeck", kind: "DECK SYSTEM" }, { id: "bridge superstructure", label: "Bridge Superstructure", kind: "SUPERSTRUCTURE" },
+    { id: "integrated sensor mast", label: "Integrated Sensor Mast", kind: "SENSOR SYSTEM" }, { id: "aft mission deck", label: "Aft Mission Deck", kind: "MISSION AREA" },
+    { id: "mission container", label: "Mission Container", kind: "MISSION SYSTEM" }, { id: "deck gun mount", label: "Deck Gun Mount", kind: "MISSION EQUIPMENT" },
   ],
 };
 
@@ -48,16 +85,11 @@ export default function AssemblyTree() {
   const setSoloPart = useWorkspaceStore((s) => s.setSoloPart);
   const setSelectedPart = useWorkspaceStore((s) => s.setSelectedPart);
 
-  const rootLabel =
-    domain === "model"
-      ? "FIGHTER-001"
-      : platform === "aircraft"
-        ? "FX-01"
-        : platform === "uav"
-          ? "UAV-02"
-          : platform === "vessel"
-            ? "NV-01"
-            : "USV-03";
+  const rootLabel = domain === "model" ? "FIGHTER-001" : ({
+    aircraft: "FX-01", uav: "UAV-02", vessel: "NV-01", usv: "USV-03",
+    "gripen-e": "GRIPEN-E", f35a: "F-35A", mq9b: "MQ-9B", "quad-uav": "QUAD-UAV",
+    frigate: "FRIGATE-01", "patrol-vessel": "OPV-01",
+  } as Record<Platform, string>)[platform];
 
   return (
     <div>
