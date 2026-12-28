@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parseScientificFieldFile, sha256Hex } from "../src/data/scientificField/scientificFieldImport";
-import { createScientificFieldColorAttribute, scalarValues } from "../src/visualization/scientific/scientificFieldColors";
+import { createScientificFieldColorAttribute, getScalarRange, scalarValues } from "../src/visualization/scientific/scientificFieldColors";
 import type { ScientificFieldDataset } from "../src/domain/platforms/contracts";
 
 const fixture = {
@@ -82,5 +82,11 @@ describe("scientific field color mapping", () => {
 
   it("rejects non-finite values in the color mapping", () => {
     expect(() => createScientificFieldColorAttribute([1, Number.NaN])).toThrow(/finite/);
+  });
+
+  it("supports explicit display ranges and clamps values outside the range", () => {
+    const colors = createScientificFieldColorAttribute([0, 5, 10], { min: 2, max: 8 });
+    expect(colors.count).toBe(3);
+    expect(getScalarRange([3, -2, 7])).toEqual({ min: -2, max: 7 });
   });
 });
