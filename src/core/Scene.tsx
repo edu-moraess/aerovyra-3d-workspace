@@ -285,7 +285,7 @@ function SensorFovVolume({ sensor }: { sensor: SensorDefinition }) {
   const geometry = useMemo(() => buildSensorFovGeometry(sensor), [sensor]);
   useEffect(() => () => geometry?.dispose(), [geometry]);
   if (!geometry) return null;
-  return <mesh geometry={geometry} position={sensor.position} renderOrder={3}>
+  return <mesh geometry={geometry} renderOrder={3}>
     <meshBasicMaterial color="#22d3ee" transparent opacity={0.13} side={THREE.DoubleSide} depthWrite={false} />
   </mesh>;
 }
