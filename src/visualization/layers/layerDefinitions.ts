@@ -62,6 +62,6 @@ export const VISUALIZATION_LAYERS: readonly VisualizationLayerDefinition[] = [
     description: "Semantic callouts, annotations and engineering rationale.",
     priority: "must-have",
     defaultEnabled: false,
-    availability: "foundation",
+    availability: "planned",
   },
 ] as const;
