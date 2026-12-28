@@ -2,6 +2,10 @@
 
 ## Delivered in this increment
 
+- Adds a multi-domain radar scope to the engineering dock, with a circular azimuth/range reticle, concentric rings, radial grid, animated sweep, selectable synthetic contacts, and contact register.
+- Provides distinct air, maritime, and uncrewed training scenarios with scenario-specific range labels and track lists.
+- Responsive desktop/mobile layout and reduced-motion support are included. The scope is explicitly marked as synthetic demonstration data and is not connected to a live radar feed.
+
 - The Explainability visualization layer is available as a foundation capability.
 - The 3D viewport can disclose the selected platform's registered identity, model fidelity, model format, coordinate frame, provenance origin, schema version, sensor count, and count of sensors with an explicitly declared FOV.
 - Sensor layer copy now distinguishes registered sensor markers from coverage geometry. No cone, range, or detection capability is inferred from a sensor marker alone.
