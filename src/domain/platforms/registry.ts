@@ -98,7 +98,20 @@ export const PLATFORM_REGISTRY: readonly PlatformDefinition[] = [
       component("uav-body", "Central fuselage", "UAV central fuselage", "primary_structure"),
       component("uav-optical", "Optical gimbal", "gimbal optical sensor", "sensor"),
     ],
-    sensors: [sensor("uav-optical-01", "uav-optical", "optical", [0, -0.4, -0.35])],
+    sensors: [{
+      ...sensor("uav-optical-01", "uav-optical", "optical", [0, -0.4, -0.35]),
+      fov: {
+        horizontalAngleDeg: 48,
+        verticalAngleDeg: 32,
+        maxRangeM: 40,
+        boresightAxis: [0, 0, -1],
+        coordinateFrame: "sensor-local",
+      },
+      provenance: catalogProvenance(
+        "uav-optical-01-fov",
+        "Illustrative FOV fixture for visualization testing only; not an OEM sensor specification or measured coverage.",
+      ),
+    }],
     metadata: {
       description: "Original illustrative aerial uncrewed demonstrator.",
       fidelity: "conceptual",
