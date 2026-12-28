@@ -36,6 +36,7 @@ function Sky({ maritime, night }: { maritime: boolean; night: boolean }) {
     sphere.setAttribute("color", new THREE.BufferAttribute(colors, 3));
     return sphere;
   }, [maritime, night]);
+  useEffect(() => () => geometry.dispose(), [geometry]);
   return <mesh geometry={geometry} scale={[-1, 1, 1]} renderOrder={-10}><meshBasicMaterial vertexColors side={THREE.BackSide} depthWrite={false} fog={false} /></mesh>;
 }
 
