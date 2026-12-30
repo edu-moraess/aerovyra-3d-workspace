@@ -165,7 +165,7 @@ function Aircraft({ id, onSelect, wireframe = false, simulation = false }: Props
     {([-1,1] as const).map(side=><AerofoilWing key={side} name={side<0?"port wing":"starboard wing"}
       span={stealth?5.25:5.3} rootLeading={stealth?-.45:.35} rootChord={stealth?2.1:2.95}
       tipLeading={stealth?-.1: .15} tipChord={stealth?1.0:.72} side={side}
-      dihedral={stealth?.12:.08} onSelect={onSelect} wireframe={wireframe}/>)}
+      dihedral={stealth ? 0.12 : 0.08} onSelect={onSelect} wireframe={wireframe}/>)}
     <Part name="cockpit canopy" position={[0,.39,-2.05]} scale={[.72,.42,1.65]} color={glass} onSelect={onSelect} wireframe={wireframe}/>
     {stealth ? <>
       {([-1,1] as const).map(side=><Part key={side} name={side<0?"port canted tail":"starboard canted tail"} position={[side*.55,.65,4.35]} scale={[.18,1.15,1.2]} color={dark} rotation={[0,0,side*.16]} onSelect={onSelect} wireframe={wireframe}/>)}
