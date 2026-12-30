@@ -1,6 +1,8 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
+import { Edges, RoundedBox } from "@react-three/drei";
 import * as THREE from "three";
+import { useWorkspaceStore } from "../../store/workspaceStore";
 
 export type ReferencePlatformId = "gripen-e" | "f35a" | "mq9b" | "quad-uav" | "frigate" | "patrol-vessel";
 
@@ -15,10 +17,16 @@ function Part({ name, position, scale, color = metal, onSelect, wireframe = fals
   name: string; position: [number,number,number]; scale: [number,number,number]; color?: string;
   onSelect: (name: string) => void; wireframe?: boolean; rotation?: [number,number,number];
 }) {
+  const [hovered, setHovered] = useState(false);
+  const selected = useWorkspaceStore((state) => state.selectedPart === name);
   return <mesh name={name} position={position} scale={scale} rotation={rotation} castShadow receiveShadow
+    onPointerOver={(e) => { e.stopPropagation(); setHovered(true); }}
+    onPointerOut={() => setHovered(false)}
     onClick={(e) => { e.stopPropagation(); onSelect(name); }}>
-    <boxGeometry />
-    <meshPhysicalMaterial color={color} metalness={0.32} roughness={0.48} clearcoat={0.3} wireframe={wireframe} />
+    <RoundedBox args={[1, 1, 1]} radius={0.08} smoothness={2} />
+    <meshPhysicalMaterial color={hovered || selected ? "#b2eaf0" : color} metalness={0.42} roughness={0.42} clearcoat={0.36}
+      clearcoatRoughness={0.2} emissive={hovered || selected ? "#126b7c" : "#000000"} emissiveIntensity={selected ? 0.7 : hovered ? 0.4 : 0} wireframe={wireframe} />
+    {(hovered || selected) && <Edges threshold={18} color="#7fe5ef" linewidth={1.5} />}
   </mesh>;
 }
 
@@ -41,7 +49,7 @@ function Surface({ name, points, side = 1, color = dark, onSelect, wireframe = f
   useEffect(() => () => geometry.dispose(), [geometry]);
   return <mesh name={name} geometry={geometry} position={[0,y,0]} castShadow receiveShadow
     onClick={(e) => {e.stopPropagation();onSelect(name);}}>
-    <meshPhysicalMaterial color={color} metalness={0.34} roughness={0.46} clearcoat={0.28} wireframe={wireframe}/>
+    <meshPhysicalMaterial color={color} metalness={0.38} roughness={0.44} clearcoat={0.3} clearcoatRoughness={0.22} wireframe={wireframe}/>
   </mesh>;
 }
 
@@ -100,7 +108,8 @@ function Aircraft({ id, onSelect, wireframe = false, simulation = false }: Props
   const wing = stealth ? [[.45,-1.4],[5.4,.5],[4.25,1.35],[.45,.7]] as [number,number][] : [[.35,-2.4],[5.65,.15],[5.1,.82],[.45,.55]] as [number,number][];
   return <group ref={root} name={id.toUpperCase()+" reference-inspired model"}>
     <mesh name="fuselage" geometry={fuselage} castShadow onClick={(e)=>{e.stopPropagation();onSelect("fuselage");}}>
-      <meshPhysicalMaterial color={metal} metalness={.34} roughness={.46} clearcoat={.3} wireframe={wireframe}/>
+      <meshPhysicalMaterial color={metal} metalness={.38} roughness={.42} clearcoat={.42} clearcoatRoughness={.2} wireframe={wireframe}/>
+      <Edges threshold={24} color="#7fe5ef" linewidth={1.25} />
     </mesh>
     {([-1,1] as const).map(side=><Surface key={side} name={side<0?"port wing":"starboard wing"} points={wing} side={side} onSelect={onSelect} wireframe={wireframe}/>)}
     <Part name="cockpit canopy" position={[0,.39,-2.05]} scale={[.72,.42,1.65]} color={glass} onSelect={onSelect} wireframe={wireframe}/>
@@ -185,11 +194,13 @@ function Ship({id,onSelect,wireframe=false,simulation=false}:Props){
  return <group ref={root} name={patrol?"offshore patrol vessel reference-inspired":"multi-role frigate reference-inspired"}>
   <mesh name="ship hull" geometry={hull} position={[0,0,0]} castShadow receiveShadow
    onClick={e=>{e.stopPropagation();onSelect("ship hull");}}>
-   <meshPhysicalMaterial color="#344e5d" metalness={.48} roughness={.48} wireframe={wireframe}/>
+    <meshPhysicalMaterial color="#344e5d" metalness={.5} roughness={.5} clearcoat={.18} clearcoatRoughness={.32} wireframe={wireframe}/>
+    <Edges threshold={24} color="#7fe5ef" linewidth={1.25} />
   </mesh>
   <mesh name="main deck" geometry={deck} position={[0,.18,0]} castShadow receiveShadow
    onClick={e=>{e.stopPropagation();onSelect("main deck");}}>
-   <meshPhysicalMaterial color="#829198" metalness={.48} roughness={.48} clearcoat={.2} wireframe={wireframe}/>
+   <meshPhysicalMaterial color="#829198" metalness={.46} roughness={.5} clearcoat={.28} clearcoatRoughness={.3} wireframe={wireframe}/>
+   <Edges threshold={20} color="#7fe5ef" linewidth={1.1} />
   </mesh>
   <Part name="foredeck" position={[0,.2,-7.5]} scale={[2.55,.12,4.2]} color="#9aa8aa" onSelect={onSelect} wireframe={wireframe}/>
   <Part name="port deck bulwark" position={[-1.56,.28,.1]} scale={[.09,.28,15.8]} color="#627985" onSelect={onSelect} wireframe={wireframe}/>

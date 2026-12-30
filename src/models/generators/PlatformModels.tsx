@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
-import { RoundedBox } from "@react-three/drei";
+import { Edges, RoundedBox } from "@react-three/drei";
 import * as THREE from "three";
 import { useWorkspaceStore } from "../../store/workspaceStore";
 import { ReferencePlatformModel, type ReferencePlatformId } from "./ReferencePlatforms";
@@ -100,6 +100,7 @@ function Part({
       <meshPhysicalMaterial color={hovered || selected ? "#b2eaf0" : color} metalness={0.34} roughness={0.46}
         clearcoat={0.28} emissive={hovered || selected ? "#126b7c" : "#000000"} emissiveIntensity={selected ? 0.9 : hovered ? 0.65 : 0}
         wireframe={wireframe} />
+      {(hovered || selected) && <Edges threshold={18} color="#7fe5ef" linewidth={1.5} />}
     </mesh>
   );
 }
