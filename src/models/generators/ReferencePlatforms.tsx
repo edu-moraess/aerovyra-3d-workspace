@@ -1,4 +1,4 @@
-import { useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 
@@ -26,13 +26,19 @@ function Surface({ name, points, side = 1, color = dark, onSelect, wireframe = f
   name: string; points: [number,number][]; side?: 1 | -1; color?: string;
   onSelect: (name: string) => void; wireframe?: boolean; y?: number;
 }) {
+  const pointsKey = points.map(([x, z]) => `${x},${z}`).join(";");
   const geometry = useMemo(() => {
     const shape = new THREE.Shape();
-    points.forEach(([x,z],i) => i ? shape.lineTo(x * side,z) : shape.moveTo(x * side,z));
+    pointsKey.split(";").forEach((point, index) => {
+      const [x, z] = point.split(",").map(Number);
+      if (index === 0) shape.moveTo(x * side, z);
+      else shape.lineTo(x * side, z);
+    });
     shape.closePath();
     const g = new THREE.ExtrudeGeometry(shape,{depth:0.16,bevelEnabled:true,bevelSegments:3,bevelSize:0.045,bevelThickness:0.035});
     g.rotateX(Math.PI/2); g.computeVertexNormals(); return g;
-  },[points,side]);
+  },[pointsKey,side]);
+  useEffect(() => () => geometry.dispose(), [geometry]);
   return <mesh name={name} geometry={geometry} position={[0,y,0]} castShadow receiveShadow
     onClick={(e) => {e.stopPropagation();onSelect(name);}}>
     <meshPhysicalMaterial color={color} metalness={0.34} roughness={0.46} clearcoat={0.28} wireframe={wireframe}/>
@@ -43,14 +49,53 @@ function Aircraft({ id, onSelect, wireframe = false, simulation = false }: Props
   const root = useRef<THREE.Group>(null);
   const stealth = id === "f35a";
   const fuselage = useMemo(() => {
-    const sections = stealth
+    const sections: Array<[number, number, number]> = stealth
       ? [[-6.2,.05,.07],[-5.3,.2,.18],[-3.2,.48,.34],[0,.62,.46],[3.1,.52,.38],[5.1,.36,.28],[5.8,.2,.18]]
       : [[-6.3,.04,.05],[-5.4,.18,.17],[-3.4,.4,.3],[0,.5,.38],[3.2,.43,.32],[5.2,.31,.24],[5.8,.18,.16]];
-    const vertices:number[]=[]; const indices:number[]=[]; const radial=24;
-    sections.forEach(([z,rx,ry])=>{for(let i=0;i<=radial;i++){const a=i/radial*Math.PI*2;vertices.push(Math.cos(a)*rx,Math.sin(a)*ry,z);}});
-    for(let r=0;r<sections.length-1;r++)for(let i=0;i<radial;i++){const a=r*(radial+1)+i,b=a+radial+1;indices.push(a,a+1,b,b,a+1,b+1);}
-    const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(vertices,3));g.setIndex(indices);g.computeVertexNormals();return g;
-  },[stealth]);
+    const interpolate = (a: number, b: number, c: number, d: number, t: number) =>
+      0.5 * (2 * b + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t * t +
+        (-a + 3 * b - 3 * c + d) * t * t * t);
+    const dense: Array<[number, number, number]> = [];
+    const subdivisions = 6;
+    for (let index = 0; index < sections.length - 1; index += 1) {
+      const p0 = sections[Math.max(0, index - 1)];
+      const p1 = sections[index];
+      const p2 = sections[index + 1];
+      const p3 = sections[Math.min(sections.length - 1, index + 2)];
+      for (let step = 0; step < subdivisions; step += 1) {
+        const t = step / subdivisions;
+        dense.push([
+          interpolate(p0[0], p1[0], p2[0], p3[0], t),
+          Math.max(0.02, interpolate(p0[1], p1[1], p2[1], p3[1], t)),
+          Math.max(0.02, interpolate(p0[2], p1[2], p2[2], p3[2], t)),
+        ]);
+      }
+    }
+    dense.push(sections[sections.length - 1]);
+    const vertices: number[] = [];
+    const indices: number[] = [];
+    const radial = 32;
+    dense.forEach(([z, rx, ry]) => {
+      for (let segment = 0; segment <= radial; segment += 1) {
+        const angle = (segment / radial) * Math.PI * 2;
+        vertices.push(Math.cos(angle) * rx, Math.sin(angle) * ry, z);
+      }
+    });
+    for (let ring = 0; ring < dense.length - 1; ring += 1) {
+      for (let segment = 0; segment < radial; segment += 1) {
+        const a = ring * (radial + 1) + segment;
+        const b = a + radial + 1;
+        indices.push(a, a + 1, b, b, a + 1, b + 1);
+      }
+    }
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute("position", new THREE.Float32BufferAttribute(vertices, 3));
+    geometry.setIndex(indices);
+    geometry.computeVertexNormals();
+    geometry.computeBoundingSphere();
+    return geometry;
+  }, [stealth]);
+  useEffect(() => () => fuselage.dispose(), [fuselage]);
   useFrame(({clock})=>{if(root.current){root.current.position.y=simulation?Math.sin(clock.elapsedTime*.7)*.08:0;root.current.rotation.z=simulation?Math.sin(clock.elapsedTime*.35)*.01:0;}});
   const wing = stealth ? [[.45,-1.4],[5.4,.5],[4.25,1.35],[.45,.7]] as [number,number][] : [[.35,-2.4],[5.65,.15],[5.1,.82],[.45,.55]] as [number,number][];
   return <group ref={root} name={id.toUpperCase()+" reference-inspired model"}>
@@ -136,6 +181,7 @@ function Ship({id,onSelect,wireframe=false,simulation=false}:Props){
   const g=new THREE.ExtrudeGeometry(s,{depth:.18,bevelEnabled:true,bevelSegments:3,bevelSize:.07,bevelThickness:.04});
   g.rotateX(Math.PI/2);g.computeVertexNormals();return g;
  },[]);
+ useEffect(()=>()=>{hull.dispose();deck.dispose();},[hull,deck]);
  return <group ref={root} name={patrol?"offshore patrol vessel reference-inspired":"multi-role frigate reference-inspired"}>
   <mesh name="ship hull" geometry={hull} position={[0,0,0]} castShadow receiveShadow
    onClick={e=>{e.stopPropagation();onSelect("ship hull");}}>
