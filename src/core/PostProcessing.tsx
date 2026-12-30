@@ -9,7 +9,7 @@ import { ShaderPass } from "three/examples/jsm/postprocessing/ShaderPass.js";
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 import { VignetteShader } from "three/examples/jsm/shaders/VignetteShader.js";
 
-export default function PostProcessing() {
+export default function PostProcessing({ pixelRatio = 1.2 }: { pixelRatio?: number }) {
   const { gl, scene, camera, size } = useThree();
   const composer = useMemo(() => {
     const fx = new EffectComposer(gl);
@@ -26,12 +26,12 @@ export default function PostProcessing() {
     fx.addPass(vignette);
     fx.addPass(new OutputPass());
     return fx;
-  }, [gl, scene, camera, size.width, size.height]);
+  }, [gl, scene, camera]);
 
   useEffect(() => {
     composer.setSize(size.width, size.height);
-    composer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.4));
-  }, [composer, size]);
+    composer.setPixelRatio(Math.min(window.devicePixelRatio || 1, pixelRatio));
+  }, [composer, pixelRatio, size]);
   useEffect(() => () => composer.dispose(), [composer]);
   useFrame((_, delta) => composer.render(delta), 1);
   return null;

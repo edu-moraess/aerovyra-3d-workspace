@@ -14,6 +14,7 @@ import { getWorkspacePlatformDefinition } from "../domain/platforms/workspaceAda
 import { useLayerStore } from "../store/layerStore";
 import { useWorkspaceStore, type Platform, type View } from "../store/workspaceStore";
 import { computeStructuralBounds, getPlatformBounds } from "./platformGeometry";
+import { getRenderProfile, type RenderProfile } from "./rendering/performanceProfiles";
 
 const PostProcessing = lazy(() => import("./PostProcessing"));
 
@@ -72,18 +73,18 @@ function CloudDeck() {
   </group>;
 }
 
-function Ocean({ night, compact }: { night: boolean; compact: boolean }) {
+function Ocean({ night, profile }: { night: boolean; profile: RenderProfile }) {
   const material = useMemo(() => new THREE.ShaderMaterial({
     uniforms: { uTime: { value: 0 }, uNight: { value: night ? 1 : 0 } },
     vertexShader: `uniform float uTime; varying vec2 vUv; varying float vWave; void main(){vUv=uv;vec3 p=position;float a=sin(p.x*.075+uTime*.72)*.15;float b=cos(p.y*.11-uTime*.48)*.09;float c=sin((p.x+p.y)*.045+uTime*.34)*.055;p.z+=a+b+c;vWave=a+b+c;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`,
     fragmentShader: `uniform float uNight; varying vec2 vUv; varying float vWave; void main(){vec3 deep=mix(vec3(.018,.105,.145),vec3(.008,.035,.065),uNight);vec3 crest=mix(vec3(.055,.24,.29),vec3(.025,.12,.17),uNight);float glint=smoothstep(.035,.18,vWave)*.22;float bands=.025*sin(vUv.x*210.+vUv.y*85.);gl_FragColor=vec4(mix(deep,crest,.25+glint+bands),1.);}`,
   }), [night]);
-  useFrame(({ clock }) => { if (!compact) material.uniforms.uTime.value = clock.elapsedTime; });
+  useFrame(({ clock }) => { if (profile.motionScale > 0) material.uniforms.uTime.value = clock.elapsedTime; });
   useEffect(() => () => material.dispose(), [material]);
-  return <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -1.45, 0]} receiveShadow><planeGeometry args={[230, 230, compact ? 32 : 96, compact ? 32 : 96]} /><primitive object={material} attach="material" /></mesh>;
+  return <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -1.45, 0]} receiveShadow><planeGeometry args={[230, 230, profile.oceanSegments, profile.oceanSegments]} /><primitive object={material} attach="material" /></mesh>;
 }
 
-function Wake({ active, compact }: { active: boolean; compact: boolean }) {
+function Wake({ active, profile }: { active: boolean; profile: RenderProfile }) {
   const mesh = useRef<THREE.Mesh>(null);
   const geometry = useMemo(() => {
     const shape = new THREE.Shape();
@@ -94,7 +95,7 @@ function Wake({ active, compact }: { active: boolean; compact: boolean }) {
     return new THREE.ShapeGeometry(shape, 24);
   }, []);
   useFrame(({ clock }) => {
-    if (!mesh.current || !active || compact) return;
+    if (!mesh.current || !active || profile.motionScale === 0) return;
     mesh.current.scale.x = 1.05 + Math.sin(clock.elapsedTime * 1.4) * .035;
     const material = mesh.current.material as THREE.MeshBasicMaterial;
     material.opacity = .22 + Math.sin(clock.elapsedTime * 2) * .035;
@@ -105,15 +106,15 @@ function Wake({ active, compact }: { active: boolean; compact: boolean }) {
   </mesh>;
 }
 
-function Lighting({ night, compact }: { night: boolean; compact: boolean }) {
+function Lighting({ night, profile }: { night: boolean; profile: RenderProfile }) {
   return <>
     {/* Key light — primary directional with controlled soft shadows */}
     <directionalLight
       position={[14, 22, -12]}
       intensity={night ? 1.35 : 2.15}
       color="#e8f2f7"
-      castShadow={!compact}
-      shadow-mapSize={compact ? [512, 512] : [2048, 2048]}
+      castShadow={profile.shadows}
+      shadow-mapSize={[profile.shadowMapSize, profile.shadowMapSize]}
       shadow-camera-near={2}
       shadow-camera-far={80}
       shadow-camera-left={-22}
@@ -150,7 +151,7 @@ function StudioIBL({ enabled }: { enabled: boolean }) {
   return null;
 }
 
-function CameraRig() {
+function CameraRig({ motionScale = 1 }: { motionScale?: 0 | 1 }) {
   const { camera, scene } = useThree();
   const controls = useRef<any>(null);
   const view = useWorkspaceStore((s) => s.view);
@@ -187,10 +188,10 @@ function CameraRig() {
     destination.current.set(x + center.x, y + (view === "iso" || view === "top" || view === "bottom" ? center.y : 0), z + center.z);
   }, [view, distance, selectedPart, scene]);
   useFrame(() => {
-    if (transitioning.current) camera.position.lerp(destination.current, .075);
+    if (transitioning.current) camera.position.lerp(destination.current, motionScale === 0 ? 1 : .075);
     if (controls.current) {
       if (transitioning.current) {
-        controls.current.target.lerp(targetLook.current, .075);
+        controls.current.target.lerp(targetLook.current, motionScale === 0 ? 1 : .075);
         if (controls.current.target.distanceToSquared(targetLook.current) < .002 && camera.position.distanceToSquared(destination.current) < .02) transitioning.current = false;
       }
       controls.current.update();
@@ -199,9 +200,9 @@ function CameraRig() {
   return <OrbitControls ref={controls} makeDefault enableDamping dampingFactor={.075} rotateSpeed={.72} zoomSpeed={.85} panSpeed={.65} minDistance={4} maxDistance={110} />;
 }
 
-function SensorSweep({ maritime }: { maritime: boolean }) {
+function SensorSweep({ maritime, motionScale = 1 }: { maritime: boolean; motionScale?: 0 | 1 }) {
   const sweep = useRef<THREE.Group>(null);
-  useFrame(({ clock }) => { if (sweep.current) sweep.current.rotation.y = clock.elapsedTime * .55; });
+  useFrame(({ clock }) => { if (sweep.current && motionScale > 0) sweep.current.rotation.y = clock.elapsedTime * .55; });
   return <group name="sensor-visualization">
     <mesh position={[0, 1.7, 0]} rotation={[Math.PI, 0, 0]}><coneGeometry args={[maritime ? 7 : 9, maritime ? 10 : 13, 48, 1, true]} /><meshBasicMaterial color="#22d3ee" transparent opacity={.075} side={THREE.DoubleSide} depthWrite={false} /></mesh>
     <group ref={sweep} position={[0, 2.2, 0]}>
@@ -211,7 +212,7 @@ function SensorSweep({ maritime }: { maritime: boolean }) {
   </group>;
 }
 
-function EngineeringOverlays({ maritime, platform }: { maritime: boolean; platform: Platform }) {
+function EngineeringOverlays({ maritime, platform, profile }: { maritime: boolean; platform: Platform; profile: RenderProfile }) {
   const overlays = useWorkspaceStore((s) => s.overlays);
   const exploded = useWorkspaceStore((s) => s.exploded);
   const { scene, size } = useThree();
@@ -243,7 +244,7 @@ function EngineeringOverlays({ maritime, platform }: { maritime: boolean; platfo
   const heightLabel = dimensions ? `APPROX. HEIGHT ${dimensions.height.toFixed(1)} m · ILLUSTRATIVE` : "";
   return <group name="engineering-overlays">
     {overlays.thrustVector && !maritime && <group><Line points={[[0, -.1, 5.7], [0, -.1, 10.2]]} color="#22d3ee" lineWidth={2} /><Html position={[0, .2, 10.5]} center distanceFactor={18}><span className="scene-callout">THRUST VECTOR · ILLUSTRATIVE</span></Html></group>}
-    {(overlays.sensorCone || overlays.radar) && <SensorSweep maritime={maritime} />}
+    {(overlays.sensorCone || overlays.radar) && <SensorSweep maritime={maritime} motionScale={profile.motionScale} />}
     {overlays.dimensions && !compact && dimensions && <group>
       <Line points={[[dimensions.center.x - span / 2, dimensions.baseY, dimensions.center.z - length / 2], [dimensions.center.x + span / 2, dimensions.baseY, dimensions.center.z - length / 2]]} color="#22d3ee" lineWidth={1} dashed dashSize={.22} gapSize={.12} />
       <Line points={[[dimensions.center.x + span / 2 + .6, dimensions.baseY, dimensions.center.z - length / 2], [dimensions.center.x + span / 2 + .6, dimensions.baseY, dimensions.center.z + length / 2]]} color="#22d3ee" lineWidth={1} dashed dashSize={.22} gapSize={.12} />
@@ -336,7 +337,7 @@ function ScientificFieldOverlay() {
   </Html>;
 }
 
-function World({ onSelect }: { onSelect: (name: string) => void }) {
+function World({ onSelect, profile }: { onSelect: (name: string) => void; profile: RenderProfile }) {
   const platform = useWorkspaceStore((s) => s.platform);
   const domain = useWorkspaceStore((s) => s.domain);
   const viewMode = useWorkspaceStore((s) => s.viewMode);
@@ -350,8 +351,7 @@ function World({ onSelect }: { onSelect: (name: string) => void }) {
   const scientificField = useScientificFieldStore((s) => s.dataset);
   const maritime = domain === "maritime";
   const definition = getWorkspacePlatformDefinition(platform);
-  const { scene, size } = useThree();
-  const compact = size.width <= 640;
+  const { scene } = useThree();
   useEffect(() => {
     const assembly = scene.getObjectByName("platform-assembly");
     assembly?.traverse((object) => {
@@ -411,9 +411,9 @@ function World({ onSelect }: { onSelect: (name: string) => void }) {
   useEffect(() => { scene.fog = new THREE.Fog(night ? "#08131d" : maritime ? "#173440" : "#101e2a", maritime ? 30 : 42, maritime ? 150 : 190); return () => { scene.fog = null; }; }, [scene, night, maritime]);
   return <>
     <color attach="background" args={[night ? "#06101a" : maritime ? "#102b39" : "#0b1420"]} />
-    {domain === "model" ? <StudioBackdrop /> : <Sky maritime={maritime} night={night} />}{domain === "aerial" && !compact && <CloudDeck />}<StudioIBL enabled={!compact} /><Lighting night={night} compact={compact} />
+    {domain === "model" ? <StudioBackdrop /> : <Sky maritime={maritime} night={night} />}{domain === "aerial" && profile.id !== "mobile-performance" && <CloudDeck />}<StudioIBL enabled={profile.environment} /><Lighting night={night} profile={profile} />
     {layers["domain-context"] && (maritime
-      ? <><Ocean night={night} compact={compact} /><Wake active={simulation} compact={compact} /></>
+      ? <><Ocean night={night} profile={profile} /><Wake active={simulation} profile={profile} /></>
       : domain === "aerial" ? <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -1.65, 0]} receiveShadow><planeGeometry args={[180, 180]} /><meshStandardMaterial color="#0a1620" metalness={.22} roughness={.82} /></mesh> : null)}
     {layers["domain-context"] && overlays.grid && <Grid position={[0, maritime ? -1.39 : -1.62, 0]} args={[36, 36]} cellSize={maritime ? 2 : 1} cellThickness={.3} cellColor="#244657" sectionSize={5} sectionThickness={.7} sectionColor="#36758a" fadeDistance={34} fadeStrength={1.8} infiniteGrid={false} />}
     {layers.geometry && <group name="platform-assembly"><PlatformModel platform={platform} onSelect={onSelect} wireframe={viewMode === "wireframe" || viewMode === "blueprint"} simulation={simulation && layers["dynamic-state"]} /></group>}
@@ -433,8 +433,8 @@ function World({ onSelect }: { onSelect: (name: string) => void }) {
         {definition.provenance.description ?? "No additional provenance description supplied."}
       </div>
     </Html>}
-    {Object.values(overlays).some(Boolean) && <EngineeringOverlays maritime={maritime} platform={platform} />}
-    <CameraRig /><GizmoHelper alignment="top-right" margin={[72, 72]}><GizmoViewport axisColors={["#ef6b68", "#68c99a", "#65bde0"]} labelColor="#dcebf0" /></GizmoHelper>
+    {Object.values(overlays).some(Boolean) && <EngineeringOverlays maritime={maritime} platform={platform} profile={profile} />}
+    <CameraRig motionScale={profile.motionScale} /><GizmoHelper alignment="top-right" margin={[72, 72]}><GizmoViewport axisColors={["#ef6b68", "#68c99a", "#65bde0"]} labelColor="#dcebf0" /></GizmoHelper>
   </>;
 }
 
@@ -463,18 +463,22 @@ function RenderPerformanceMonitor() {
 
 export default function Scene({ onSelect }: { onSelect: (name: string) => void }) {
   const cameraMode = useWorkspaceStore((s) => s.camera);
-  const [compact, setCompact] = useState(() => typeof window !== "undefined" && window.matchMedia("(max-width: 640px)").matches);
+  const [profile, setProfile] = useState<RenderProfile>(() => getRenderProfile());
   useEffect(() => {
-    const media = window.matchMedia("(max-width: 640px)");
-    const update = () => setCompact(media.matches);
+    const update = () => setProfile(getRenderProfile());
     update();
-    media.addEventListener("change", update);
-    return () => media.removeEventListener("change", update);
+    window.addEventListener("resize", update, { passive: true });
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    reducedMotion.addEventListener("change", update);
+    return () => {
+      window.removeEventListener("resize", update);
+      reducedMotion.removeEventListener("change", update);
+    };
   }, []);
-  return <Canvas orthographic={cameraMode === "orthographic"} dpr={compact ? [0.72, 0.92] : [1, 1.4]} shadows={compact ? false : { type: THREE.PCFSoftShadowMap }}
-    gl={{ antialias: !compact, alpha: false, powerPreference: compact ? "low-power" : "high-performance" }}
+  return <Canvas orthographic={cameraMode === "orthographic"} dpr={profile.dpr} shadows={profile.shadows ? { type: THREE.PCFSoftShadowMap } : false}
+    gl={{ antialias: profile.antialias, alpha: false, powerPreference: profile.id === "mobile-performance" ? "low-power" : "high-performance" }}
     camera={{ position: [18, 13, -18], fov: 40, near: .1, far: 500, zoom: cameraMode === "orthographic" ? 12 : 1 }}
-    onCreated={({ gl }) => { gl.outputColorSpace = THREE.SRGBColorSpace; gl.toneMapping = THREE.ACESFilmicToneMapping; gl.toneMappingExposure = .9; gl.shadowMap.enabled = !compact; gl.shadowMap.type = THREE.PCFSoftShadowMap; gl.localClippingEnabled = true; }}>
-    <World onSelect={onSelect} /><RenderPerformanceMonitor />{!compact && <Suspense fallback={null}><PostProcessing /></Suspense>}
+    onCreated={({ gl }) => { gl.outputColorSpace = THREE.SRGBColorSpace; gl.toneMapping = THREE.ACESFilmicToneMapping; gl.toneMappingExposure = .9; gl.shadowMap.enabled = profile.shadows; gl.shadowMap.type = THREE.PCFSoftShadowMap; gl.localClippingEnabled = true; }}>
+    <World onSelect={onSelect} profile={profile} /><RenderPerformanceMonitor />{profile.postProcessing && <Suspense fallback={null}><PostProcessing pixelRatio={profile.dpr[1]} /></Suspense>}
   </Canvas>;
 }
