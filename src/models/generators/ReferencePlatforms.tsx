@@ -156,6 +156,16 @@ function Aircraft({ id, onSelect, wireframe = false, simulation = false }: Props
         indices.push(a, a + 1, b, b, a + 1, b + 1);
       }
     }
+    // Close the nose and tail rings so the fuselage has no open end faces.
+    const noseCenter = vertices.length / 3;
+    vertices.push(0, 0, dense[0][0]);
+    const tailCenter = vertices.length / 3;
+    vertices.push(0, 0, dense[dense.length - 1][0]);
+    const tailRing = (dense.length - 1) * (radial + 1);
+    for (let segment = 0; segment < radial; segment += 1) {
+      indices.push(noseCenter, segment + 1, segment);
+      indices.push(tailCenter, tailRing + segment, tailRing + segment + 1);
+    }
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute("position", new THREE.Float32BufferAttribute(vertices, 3));
     geometry.setIndex(indices);
@@ -240,6 +250,16 @@ function Reaper({onSelect,wireframe=false,simulation=false}:Props){
   for(let r=0;r<stations.length-1;r++)for(let i=0;i<radial;i++){
    const a=r*(radial+1)+i,b=a+radial+1;
    indices.push(a,a+1,b,b,a+1,b+1);
+  }
+  // Seal both ends of the tapered fuselage mesh.
+  const noseCenter=vertices.length/3;
+  vertices.push(0,stations[0][3],stations[0][0]);
+  const tailCenter=vertices.length/3;
+  vertices.push(0,stations[stations.length-1][3],stations[stations.length-1][0]);
+  const tailRing=(stations.length-1)*(radial+1);
+  for(let i=0;i<radial;i++){
+   indices.push(noseCenter,i+1,i);
+   indices.push(tailCenter,tailRing+i,tailRing+i+1);
   }
   const g=new THREE.BufferGeometry();
   g.setAttribute("position",new THREE.Float32BufferAttribute(vertices,3));
@@ -387,6 +407,16 @@ function Ship({id,onSelect,wireframe=false,simulation=false}:Props){
     const b=a+radial+1;
     indices.push(a,b,a+1,a+1,b,b+1);
    }
+  }
+  // Close bow and transom rings to avoid visible open hull ends.
+  const bowCenter=vertices.length/3;
+  vertices.push(0,stations[0][3],stations[0][0]);
+  const sternCenter=vertices.length/3;
+  vertices.push(0,stations[stations.length-1][3],stations[stations.length-1][0]);
+  const sternRing=(stations.length-1)*(radial+1);
+  for(let segment=0;segment<radial;segment++){
+   indices.push(bowCenter,segment+1,segment);
+   indices.push(sternCenter,sternRing+segment,sternRing+segment+1);
   }
   const geometry=new THREE.BufferGeometry();
   geometry.setAttribute("position",new THREE.Float32BufferAttribute(vertices,3));
