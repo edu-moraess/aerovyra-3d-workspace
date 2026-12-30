@@ -503,7 +503,7 @@ export default function Scene({ onSelect }: { onSelect: (name: string) => void }
   return <Canvas orthographic={cameraMode === "orthographic"} dpr={compact ? [0.85, 1] : [1, 1.5]} shadows={compact ? false : { type: THREE.PCFSoftShadowMap }}
     gl={{ antialias: true, alpha: false, powerPreference: "high-performance" }}
     camera={{ position: [18, 13, -18], fov: 40, near: .1, far: 500, zoom: cameraMode === "orthographic" ? 12 : 1 }}
-    onCreated={({ gl }) => { gl.outputColorSpace = THREE.SRGBColorSpace; gl.toneMapping = THREE.ACESFilmicToneMapping; gl.toneMappingExposure = .9; gl.shadowMap.enabled = true; gl.shadowMap.type = THREE.PCFSoftShadowMap; gl.localClippingEnabled = true; }}>
+    onCreated={({ gl }) => { gl.outputColorSpace = THREE.SRGBColorSpace; gl.toneMapping = THREE.ACESFilmicToneMapping; gl.toneMappingExposure = .9; gl.shadowMap.enabled = !compact; gl.shadowMap.type = THREE.PCFSoftShadowMap; gl.localClippingEnabled = true; }}>
     <World onSelect={onSelect} /><RenderPerformanceMonitor />{!compact && <PostProcessing />}
   </Canvas>;
 }
