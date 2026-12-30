@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import { RoundedBox } from "@react-three/drei";
 import * as THREE from "three";
@@ -31,7 +31,7 @@ function useLoftGeometry({
   sections: Array<{ z: number; rx: number; ry: number; y?: number }>;
   radialSegments?: number;
 }) {
-  return useMemo(() => {
+  const geometry = useMemo(() => {
     // Catmull-Rom interpolation increases longitudinal resolution while
     // preserving the authored stations and overall platform dimensions.
     const sample = (a: number, b: number, c: number, d: number, t: number) =>
@@ -78,6 +78,8 @@ function useLoftGeometry({
     geometry.computeBoundingSphere();
     return geometry;
   }, [sections, radialSegments]);
+  useEffect(() => () => geometry.dispose(), [geometry]);
+  return geometry;
 }
 
 function Part({
@@ -172,6 +174,14 @@ function Aircraft({ onSelect, wireframe, simulation }: Omit<ModelProps, "platfor
     geometry.computeVertexNormals();
     return geometry;
   }, []);
+
+  useEffect(() => {
+    return () => {
+      wingGeometry.dispose();
+      tailGeometry.dispose();
+      verticalFinGeometry.dispose();
+    };
+  }, [wingGeometry, tailGeometry, verticalFinGeometry]);
 
   useFrame(({ clock }) => {
     if (!root.current) return;
@@ -334,6 +344,7 @@ function Vessel({ onSelect, wireframe, simulation, usv }: Omit<ModelProps, "plat
     geometry.computeVertexNormals();
     return geometry;
   }, []);
+  useEffect(() => () => hullGeometry.dispose(), [hullGeometry]);
   const lengthScale = usv ? 0.62 : 1;
   useFrame(({ clock }) => {
     if (!root.current) return;
