@@ -243,10 +243,6 @@ function Ship({id,onSelect,wireframe=false,simulation=false}:Props){
     <mesh position={[side*1.62,.86,.08]}><boxGeometry args={[.045,.045,15.8]}/><meshPhysicalMaterial color="#b8c7cc" metalness={.78} roughness={.28}/></mesh>
     <mesh position={[side*1.62,.62,.08]}><boxGeometry args={[.035,.035,15.8]}/><meshPhysicalMaterial color="#82959e" metalness={.68} roughness={.34}/></mesh>
   </group>)}
-  {/* Hull waterline band provides a clear material break at the waterline. */}
-  <mesh name="hull waterline band" position={[0,-.28,.05]} castShadow>
-    <boxGeometry args={[3.35,.075,15.6]}/><meshStandardMaterial color="#1b3543" metalness={.48} roughness={.5}/>
-  </mesh>
   <Part name="bridge superstructure" position={[0,1.02,-2.55]} scale={[2.12,1.62,2.95]} color="#9aa7aa" onSelect={onSelect} wireframe={wireframe}/>
   <Part name="bridge roof" position={[0,1.88,-2.55]} scale={[2.24,.13,3.05]} color="#6d818a" onSelect={onSelect} wireframe={wireframe}/>
   <Part name="bridge glazing" position={[0,1.52,-4.08]} scale={[1.86,.42,.08]} color={glass} onSelect={onSelect} wireframe={wireframe}/>
