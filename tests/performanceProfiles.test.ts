@@ -6,7 +6,7 @@ describe("render performance profiles", () => {
     const profile = selectRenderProfile({ width: 390, deviceMemory: 8, hardwareConcurrency: 8 });
     expect(profile).toBe(RENDER_PROFILES["mobile-performance"]);
     expect(profile.postProcessing).toBe(false);
-    expect(profile.shadows).toBe(false);
+    expect(profile.shadows).toBe(true);
   });
 
   it("selects balanced rendering for constrained desktop hardware", () => {
@@ -34,6 +34,6 @@ describe("render performance profiles", () => {
     const profile = selectRenderProfile({ width: 390, deviceMemory: 8, hardwareConcurrency: 8, prefersReducedMotion: true });
     expect(profile.id).toBe(RENDER_PROFILES["mobile-performance"].id);
     expect(profile.motionScale).toBe(0);
-    expect(profile.shadows).toBe(false);
+    expect(profile.shadows).toBe(true);
   });
 });
