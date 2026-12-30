@@ -18,7 +18,7 @@ function Part({ name, position, scale, color = metal, onSelect, wireframe = fals
   return <mesh name={name} position={position} scale={scale} rotation={rotation} castShadow receiveShadow
     onClick={(e) => { e.stopPropagation(); onSelect(name); }}>
     <boxGeometry />
-    <meshPhysicalMaterial color={color} metalness={0.68} roughness={0.34} clearcoat={0.22} wireframe={wireframe} />
+    <meshPhysicalMaterial color={color} metalness={0.32} roughness={0.48} clearcoat={0.3} wireframe={wireframe} />
   </mesh>;
 }
 
@@ -35,7 +35,7 @@ function Surface({ name, points, side = 1, color = dark, onSelect, wireframe = f
   },[points,side]);
   return <mesh name={name} geometry={geometry} position={[0,y,0]} castShadow receiveShadow
     onClick={(e) => {e.stopPropagation();onSelect(name);}}>
-    <meshPhysicalMaterial color={color} metalness={0.7} roughness={0.34} clearcoat={0.2} wireframe={wireframe}/>
+    <meshPhysicalMaterial color={color} metalness={0.34} roughness={0.46} clearcoat={0.28} wireframe={wireframe}/>
   </mesh>;
 }
 
@@ -55,7 +55,7 @@ function Aircraft({ id, onSelect, wireframe = false, simulation = false }: Props
   const wing = stealth ? [[.45,-1.4],[5.4,.5],[4.25,1.35],[.45,.7]] as [number,number][] : [[.35,-2.4],[5.65,.15],[5.1,.82],[.45,.55]] as [number,number][];
   return <group ref={root} name={id.toUpperCase()+" reference-inspired model"}>
     <mesh name="fuselage" geometry={fuselage} castShadow onClick={(e)=>{e.stopPropagation();onSelect("fuselage");}}>
-      <meshPhysicalMaterial color={metal} metalness={.72} roughness={.3} clearcoat={.25} wireframe={wireframe}/>
+      <meshPhysicalMaterial color={metal} metalness={.34} roughness={.46} clearcoat={.3} wireframe={wireframe}/>
     </mesh>
     {([-1,1] as const).map(side=><Surface key={side} name={side<0?"port wing":"starboard wing"} points={wing} side={side} onSelect={onSelect} wireframe={wireframe}/>)}
     <Part name="cockpit canopy" position={[0,.39,-2.05]} scale={[.72,.42,1.65]} color={glass} onSelect={onSelect} wireframe={wireframe}/>

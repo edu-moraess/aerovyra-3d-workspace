@@ -77,18 +77,18 @@ function CloudDeck() {
   </group>;
 }
 
-function Ocean({ night }: { night: boolean }) {
+function Ocean({ night, compact }: { night: boolean; compact: boolean }) {
   const material = useMemo(() => new THREE.ShaderMaterial({
     uniforms: { uTime: { value: 0 }, uNight: { value: night ? 1 : 0 } },
     vertexShader: `uniform float uTime; varying vec2 vUv; varying float vWave; void main(){vUv=uv;vec3 p=position;float a=sin(p.x*.075+uTime*.72)*.15;float b=cos(p.y*.11-uTime*.48)*.09;float c=sin((p.x+p.y)*.045+uTime*.34)*.055;p.z+=a+b+c;vWave=a+b+c;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`,
     fragmentShader: `uniform float uNight; varying vec2 vUv; varying float vWave; void main(){vec3 deep=mix(vec3(.018,.105,.145),vec3(.008,.035,.065),uNight);vec3 crest=mix(vec3(.055,.24,.29),vec3(.025,.12,.17),uNight);float glint=smoothstep(.035,.18,vWave)*.22;float bands=.025*sin(vUv.x*210.+vUv.y*85.);gl_FragColor=vec4(mix(deep,crest,.25+glint+bands),1.);}`,
   }), [night]);
-  useFrame(({ clock }) => { material.uniforms.uTime.value = clock.elapsedTime; });
+  useFrame(({ clock }) => { if (!compact) material.uniforms.uTime.value = clock.elapsedTime; });
   useEffect(() => () => material.dispose(), [material]);
-  return <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -1.45, 0]} receiveShadow><planeGeometry args={[230, 230, 128, 128]} /><primitive object={material} attach="material" /></mesh>;
+  return <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -1.45, 0]} receiveShadow><planeGeometry args={[230, 230, compact ? 32 : 96, compact ? 32 : 96]} /><primitive object={material} attach="material" /></mesh>;
 }
 
-function Wake({ active }: { active: boolean }) {
+function Wake({ active, compact }: { active: boolean; compact: boolean }) {
   const mesh = useRef<THREE.Mesh>(null);
   const geometry = useMemo(() => {
     const shape = new THREE.Shape();
@@ -99,10 +99,10 @@ function Wake({ active }: { active: boolean }) {
     return new THREE.ShapeGeometry(shape, 24);
   }, []);
   useFrame(({ clock }) => {
-    if (!mesh.current) return;
-    mesh.current.scale.x = (active ? 1.05 : .72) + Math.sin(clock.elapsedTime * 1.4) * .035;
+    if (!mesh.current || !active || compact) return;
+    mesh.current.scale.x = 1.05 + Math.sin(clock.elapsedTime * 1.4) * .035;
     const material = mesh.current.material as THREE.MeshBasicMaterial;
-    material.opacity = active ? .22 + Math.sin(clock.elapsedTime * 2) * .035 : .08;
+    material.opacity = .22 + Math.sin(clock.elapsedTime * 2) * .035;
   });
   useEffect(() => () => geometry.dispose(), [geometry]);
   return <mesh ref={mesh} geometry={geometry} rotation={[-Math.PI / 2, 0, 0]} position={[0, -1.36, 8]} renderOrder={2}>
@@ -110,15 +110,15 @@ function Wake({ active }: { active: boolean }) {
   </mesh>;
 }
 
-function Lighting({ night }: { night: boolean }) {
+function Lighting({ night, compact }: { night: boolean; compact: boolean }) {
   return <>
     {/* Key light — primary directional with controlled soft shadows */}
     <directionalLight
       position={[14, 22, -12]}
       intensity={night ? 1.35 : 2.15}
       color="#e8f2f7"
-      castShadow
-      shadow-mapSize={[2048, 2048]}
+      castShadow={!compact}
+      shadow-mapSize={compact ? [512, 512] : [2048, 2048]}
       shadow-camera-near={2}
       shadow-camera-far={80}
       shadow-camera-left={-22}
@@ -140,9 +140,10 @@ function Lighting({ night }: { night: boolean }) {
   </>;
 }
 
-function StudioIBL() {
+function StudioIBL({ enabled }: { enabled: boolean }) {
   const { gl, scene } = useThree();
   useEffect(() => {
+    if (!enabled) return;
     const pmrem = new THREE.PMREMGenerator(gl);
     const room = new RoomEnvironment();
     const target = pmrem.fromScene(room, .04);
@@ -150,7 +151,7 @@ function StudioIBL() {
     scene.environment = target.texture;
     scene.environmentIntensity = .72;
     return () => { scene.environment = previous; target.dispose(); pmrem.dispose(); };
-  }, [gl, scene]);
+  }, [gl, scene, enabled]);
   return null;
 }
 
@@ -378,7 +379,8 @@ function World({ onSelect }: { onSelect: (name: string) => void }) {
   const scientificField = useScientificFieldStore((s) => s.dataset);
   const maritime = domain === "maritime";
   const definition = getWorkspacePlatformDefinition(platform);
-  const { scene } = useThree();
+  const { scene, size } = useThree();
+  const compact = size.width <= 640;
   useEffect(() => {
     const assembly = scene.getObjectByName("platform-assembly");
     assembly?.traverse((object) => {
@@ -438,9 +440,9 @@ function World({ onSelect }: { onSelect: (name: string) => void }) {
   useEffect(() => { scene.fog = new THREE.Fog(night ? "#08131d" : maritime ? "#173440" : "#101e2a", maritime ? 30 : 42, maritime ? 150 : 190); return () => { scene.fog = null; }; }, [scene, night, maritime]);
   return <>
     <color attach="background" args={[night ? "#06101a" : maritime ? "#102b39" : "#0b1420"]} />
-    {domain === "model" ? <StudioBackdrop /> : <Sky maritime={maritime} night={night} />}{domain === "aerial" && <CloudDeck />}<StudioIBL /><Lighting night={night} />
+    {domain === "model" ? <StudioBackdrop /> : <Sky maritime={maritime} night={night} />}{domain === "aerial" && !compact && <CloudDeck />}<StudioIBL enabled={!compact} /><Lighting night={night} compact={compact} />
     {layers["domain-context"] && (maritime
-      ? <><Ocean night={night} /><Wake active={simulation} /></>
+      ? <><Ocean night={night} compact={compact} /><Wake active={simulation} compact={compact} /></>
       : domain === "aerial" ? <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -1.65, 0]} receiveShadow><planeGeometry args={[180, 180]} /><meshStandardMaterial color="#0a1620" metalness={.22} roughness={.82} /></mesh> : null)}
     {layers["domain-context"] && overlays.grid && <Grid position={[0, maritime ? -1.39 : -1.62, 0]} args={[36, 36]} cellSize={maritime ? 2 : 1} cellThickness={.3} cellColor="#244657" sectionSize={5} sectionThickness={.7} sectionColor="#36758a" fadeDistance={34} fadeStrength={1.8} infiniteGrid={false} />}
     {layers.geometry && <group name="platform-assembly"><PlatformModel platform={platform} onSelect={onSelect} wireframe={viewMode === "wireframe" || viewMode === "blueprint"} simulation={simulation && layers["dynamic-state"]} /></group>}
@@ -490,10 +492,18 @@ function RenderPerformanceMonitor() {
 
 export default function Scene({ onSelect }: { onSelect: (name: string) => void }) {
   const cameraMode = useWorkspaceStore((s) => s.camera);
-  return <Canvas orthographic={cameraMode === "orthographic"} dpr={[1, 1.5]} shadows={{ type: THREE.PCFSoftShadowMap }}
-    gl={{ antialias: true, alpha: false, powerPreference: "high-performance" }}
+  const [compact, setCompact] = useState(() => typeof window !== "undefined" && window.matchMedia("(max-width: 640px)").matches);
+  useEffect(() => {
+    const media = window.matchMedia("(max-width: 640px)");
+    const update = () => setCompact(media.matches);
+    update();
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
+  return <Canvas orthographic={cameraMode === "orthographic"} dpr={compact ? [0.85, 1] : [1, 1.5]} shadows={compact ? false : { type: THREE.PCFSoftShadowMap }}
+    gl={{ antialias: !compact, alpha: false, powerPreference: compact ? "low-power" : "high-performance" }}
     camera={{ position: [18, 13, -18], fov: 40, near: .1, far: 500, zoom: cameraMode === "orthographic" ? 12 : 1 }}
-    onCreated={({ gl }) => { gl.outputColorSpace = THREE.SRGBColorSpace; gl.toneMapping = THREE.ACESFilmicToneMapping; gl.toneMappingExposure = .9; gl.shadowMap.enabled = true; gl.shadowMap.type = THREE.PCFSoftShadowMap; gl.localClippingEnabled = true; }}>
-    <World onSelect={onSelect} /><RenderPerformanceMonitor /><PostProcessing />
+    onCreated={({ gl }) => { gl.outputColorSpace = THREE.SRGBColorSpace; gl.toneMapping = THREE.ACESFilmicToneMapping; gl.toneMappingExposure = .9; gl.shadowMap.enabled = !compact; gl.shadowMap.type = THREE.PCFSoftShadowMap; gl.localClippingEnabled = true; }}>
+    <World onSelect={onSelect} /><RenderPerformanceMonitor />{!compact && <PostProcessing />}
   </Canvas>;
 }
