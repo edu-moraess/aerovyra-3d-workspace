@@ -224,9 +224,35 @@ function Aircraft({ id, onSelect, wireframe = false, simulation = false }: Props
 
 function Reaper({onSelect,wireframe=false,simulation=false}:Props){
  const root=useRef<THREE.Group>(null);
+ const body=useMemo(()=>{
+  const stations:Array<[number,number,number,number]>=[
+   [-3.85,.035,.045,-.02],[-3.35,.16,.15,-.015],[-2.55,.29,.25,0],
+   [-1.2,.39,.34,.015],[.65,.43,.36,.02],[2.1,.34,.29,.015],
+   [3.15,.23,.2,0],[3.78,.12,.12,-.01]
+  ];
+  const radial=32,vertices:number[]=[],indices:number[]=[];
+  stations.forEach(([z,rx,ry,cy])=>{
+   for(let i=0;i<=radial;i++){
+    const a=i/radial*Math.PI*2;
+    vertices.push(Math.cos(a)*rx,cy+Math.sin(a)*ry,z);
+   }
+  });
+  for(let r=0;r<stations.length-1;r++)for(let i=0;i<radial;i++){
+   const a=r*(radial+1)+i,b=a+radial+1;
+   indices.push(a,a+1,b,b,a+1,b+1);
+  }
+  const g=new THREE.BufferGeometry();
+  g.setAttribute("position",new THREE.Float32BufferAttribute(vertices,3));
+  g.setIndex(indices);g.computeVertexNormals();g.computeBoundingSphere();return g;
+ },[]);
+ useEffect(()=>()=>body.dispose(),[body]);
  useFrame(({clock})=>{if(root.current)root.current.position.y=simulation?Math.sin(clock.elapsedTime*.8)*.08:0;});
  return <group ref={root} name="MQ-9B class MALE UAV reference-inspired">
-  <Part name="central fuselage" position={[0,0,0]} scale={[.62,.58,7.5]} onSelect={onSelect} wireframe={wireframe}/>
+  <mesh name="central fuselage" geometry={body} castShadow receiveShadow
+   onClick={e=>{e.stopPropagation();onSelect("central fuselage");}}>
+   <meshPhysicalMaterial color={metal} metalness={.34} roughness={.43} clearcoat={.4} wireframe={wireframe}/>
+   <Edges threshold={24} color="#7fe5ef" linewidth={1.2}/>
+  </mesh>
   <Part name="sensor turret" position={[0,-.42,-2.25]} scale={[.72,.62,.85]} color={dark} onSelect={onSelect} wireframe={wireframe}/>
   <Part name="EO IR gimbal" position={[0,-.8,-2.3]} scale={[.34,.34,.34]} color={glass} onSelect={onSelect} wireframe={wireframe}/>
   <AerofoilWing name="port wing" span={8.8} rootLeading={-.85} rootChord={1.33} tipLeading={-.08} tipChord={.8} side={-1} dihedral={.16} onSelect={onSelect} wireframe={wireframe}/>
@@ -236,6 +262,12 @@ function Reaper({onSelect,wireframe=false,simulation=false}:Props){
   <Part name="rear V tail port" position={[-.62,.65,3.15]} scale={[.12,1.3,1.65]} rotation={[0,0,-.48]} color={dark} onSelect={onSelect} wireframe={wireframe}/>
   <Part name="rear V tail starboard" position={[.62,.65,3.15]} scale={[.12,1.3,1.65]} rotation={[0,0,.48]} color={dark} onSelect={onSelect} wireframe={wireframe}/>
   <Part name="rear pusher engine" position={[0,.2,3.65]} scale={[.55,.5,.48]} color="#34434c" onSelect={onSelect} wireframe={wireframe}/>
+  <group name="rear pusher propeller" position={[0,.2,3.98]} rotation={[Math.PI/2,0,0]}>
+   <mesh><cylinderGeometry args={[.13,.16,.24,20]}/><meshStandardMaterial color="#8799a1" metalness={.82} roughness={.3}/></mesh>
+   {([-1,1] as const).map(side=><mesh key={side} rotation={[0,0,side*.48]} position={[side*.13,.55,0]}>
+    <boxGeometry args={[.13,1.02,.035]}/><meshPhysicalMaterial color="#354b57" metalness={.42} roughness={.48}/>
+   </mesh>)}
+  </group>
   <Part name="landing gear assembly" position={[0,-.65,.45]} scale={[.12,.8,.12]} color={edge} onSelect={onSelect} wireframe={wireframe}/>
  </group>;
 }
