@@ -361,11 +361,11 @@ function Ship({id,onSelect,wireframe=false,simulation=false}:Props){
     <mesh position={[side*1.62,.86,.08]}><boxGeometry args={[.045,.045,15.8]}/><meshPhysicalMaterial color="#b8c7cc" metalness={.78} roughness={.28}/></mesh>
     <mesh position={[side*1.62,.62,.08]}><boxGeometry args={[.035,.035,15.8]}/><meshPhysicalMaterial color="#82959e" metalness={.68} roughness={.34}/></mesh>
   </group>)}
-  <Part name="bridge superstructure" position={[0,patrol?.9:1.02,-2.55]} scale={[patrol?1.82:2.12,patrol?1.34:1.62,patrol?2.48:2.95]} color="#9aa7aa" onSelect={onSelect} wireframe={wireframe}/>
-  <Part name="bridge roof" position={[0,patrol?1.62:1.88,-2.55]} scale={[patrol?1.94:2.24,.13,patrol?2.58:3.05]} color="#6d818a" onSelect={onSelect} wireframe={wireframe}/>
-  <Part name="bridge glazing" position={[0,patrol?1.28:1.52,-4.08]} scale={[patrol?1.58:1.86,.42,.08]} color={glass} onSelect={onSelect} wireframe={wireframe}/>
-  <Part name="integrated sensor mast" position={[0,patrol?2.22:2.55,-2.25]} scale={[.16,patrol?1.42:1.75,.16]} color={edge} onSelect={onSelect} wireframe={wireframe}/>
-  <Part name="radar panel" position={[0,patrol?3.02:3.58,-2.25]} scale={[patrol?.72:.92,.32,.3]} color={dark} onSelect={onSelect} wireframe={wireframe}/>
+  <Part name="bridge superstructure" position={[0,patrol ? 0.9 : 1.02,-2.55]} scale={[patrol ? 1.82 : 2.12,patrol ? 1.34 : 1.62,patrol ? 2.48 : 2.95]} color="#9aa7aa" onSelect={onSelect} wireframe={wireframe}/>
+  <Part name="bridge roof" position={[0,patrol ? 1.62 : 1.88,-2.55]} scale={[patrol ? 1.94 : 2.24,.13,patrol ? 2.58 : 3.05]} color="#6d818a" onSelect={onSelect} wireframe={wireframe}/>
+  <Part name="bridge glazing" position={[0,patrol ? 1.28 : 1.52,-4.08]} scale={[patrol ? 1.58 : 1.86,.42,.08]} color={glass} onSelect={onSelect} wireframe={wireframe}/>
+  <Part name="integrated sensor mast" position={[0,patrol ? 2.22 : 2.55,-2.25]} scale={[.16,patrol ? 1.42 : 1.75,.16]} color={edge} onSelect={onSelect} wireframe={wireframe}/>
+  <Part name="radar panel" position={[0,patrol?3.02:3.58,-2.25]} scale={[patrol ? 0.72 : 0.92,.32,.3]} color={dark} onSelect={onSelect} wireframe={wireframe}/>
   <Part name="communications dome" position={[.58,3.05,-1.75]} scale={[.4,.4,.4]} color={edge} onSelect={onSelect} wireframe={wireframe}/>
   {patrol ? <>
    <Part name="aft mission deck" position={[0,.22,6.2]} scale={[3.0,.12,5.0]} color="#687d87" onSelect={onSelect} wireframe={wireframe}/>
