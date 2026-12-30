@@ -15,7 +15,6 @@ import {
   Sun,
   Waves,
 } from "lucide-react";
-const Scene = lazy(() => import("../core/Scene"));
 import EngineeringWorkbench from "./EngineeringWorkbench";
 import AssemblyTree from "./AssemblyTree";
 import LayerManager from "./panels/LayerManager";
@@ -24,6 +23,8 @@ import RadarScope from "./panels/RadarScope";
 import ScientificFieldPanel from "./panels/ScientificFieldPanel";
 import { getWorkspacePlatformDefinition } from "../domain/platforms/workspaceAdapter";
 import { useWorkspaceStore, type Platform, type Domain } from "../store/workspaceStore";
+
+const Scene = lazy(() => import("../core/Scene"));
 
 const platforms: {
   id: Platform;
