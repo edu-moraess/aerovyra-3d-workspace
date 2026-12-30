@@ -270,11 +270,19 @@ function Ship({id,onSelect,wireframe=false,simulation=false}:Props){
   // Longitudinal stations define a tapered naval hull with a narrow bow,
   // fuller midship sections and a distinct transom. Each station is
   // lofted through an elliptical cross-section rather than extruding a plan view.
-  const stations:Array<[number,number,number,number]>=[
+  const frigateStations:Array<[number,number,number,number]>=[
    [-11.15,.035,.12,-.48],[-10.45,.58,.34,-.48],[-8.8,.98,.48,-.49],
    [-6.2,1.35,.56,-.5],[-2.8,1.66,.61,-.51],[1.8,1.82,.64,-.52],
    [5.8,1.78,.62,-.52],[8.35,1.48,.57,-.5],[10.05,.96,.48,-.47],[10.48,.78,.43,-.46]
   ];
+  // The patrol hull is shorter in profile, fuller through the shoulders and
+  // carries a shallower draft than the longer, finer-lined frigate hull.
+  const patrolStations:Array<[number,number,number,number]>=[
+   [-10.25,.045,.11,-.36],[-9.55,.52,.27,-.38],[-8.0,.91,.37,-.4],
+   [-5.8,1.28,.45,-.41],[-2.5,1.56,.5,-.42],[2.0,1.68,.52,-.42],
+   [5.7,1.61,.5,-.41],[8.1,1.32,.45,-.39],[9.65,.84,.35,-.36],[10.05,.62,.3,-.35]
+  ];
+  const stations=patrol?patrolStations:frigateStations;
   const radial=40;
   const vertices:number[]=[];
   const indices:number[]=[];
@@ -297,15 +305,22 @@ function Ship({id,onSelect,wireframe=false,simulation=false}:Props){
   geometry.computeVertexNormals();
   geometry.computeBoundingSphere();
   return geometry;
- },[]);
+ },[patrol]);
  const deck=useMemo(()=>{
   const s=new THREE.Shape();
-  s.moveTo(0,-10.6);s.lineTo(1.0,-9.1);s.lineTo(1.42,-5.3);s.lineTo(1.68,4.8);
-  s.lineTo(1.43,8.1);s.lineTo(.86,9.75);s.lineTo(0,10.25);s.lineTo(-.86,9.75);
-  s.lineTo(-1.43,8.1);s.lineTo(-1.68,4.8);s.lineTo(-1.42,-5.3);s.lineTo(-1.0,-9.1);s.closePath();
+  if(patrol){
+   s.moveTo(0,-9.9);s.lineTo(.78,-8.7);s.lineTo(1.22,-5.2);s.lineTo(1.55,3.8);
+   s.lineTo(1.42,7.4);s.lineTo(.82,9.25);s.lineTo(0,9.65);s.lineTo(-.82,9.25);
+   s.lineTo(-1.42,7.4);s.lineTo(-1.55,3.8);s.lineTo(-1.22,-5.2);s.lineTo(-.78,-8.7);
+  }else{
+   s.moveTo(0,-10.6);s.lineTo(1.0,-9.1);s.lineTo(1.42,-5.3);s.lineTo(1.68,4.8);
+   s.lineTo(1.43,8.1);s.lineTo(.86,9.75);s.lineTo(0,10.25);s.lineTo(-.86,9.75);
+   s.lineTo(-1.43,8.1);s.lineTo(-1.68,4.8);s.lineTo(-1.42,-5.3);s.lineTo(-1.0,-9.1);
+  }
+  s.closePath();
   const g=new THREE.ExtrudeGeometry(s,{depth:.18,bevelEnabled:true,bevelSegments:3,bevelSize:.07,bevelThickness:.04});
   g.rotateX(Math.PI/2);g.computeVertexNormals();return g;
- },[]);
+ },[patrol]);
  useEffect(()=>()=>{hull.dispose();deck.dispose();},[hull,deck]);
  return <group ref={root} name={patrol?"offshore patrol vessel reference-inspired":"multi-role frigate reference-inspired"}>
   <mesh name="ship hull" geometry={hull} position={[0,0,0]} castShadow receiveShadow
