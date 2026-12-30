@@ -401,7 +401,7 @@ function World({ onSelect, profile }: { onSelect: (name: string) => void; profil
         const mat = material as THREE.Material & { color?: THREE.Color; wireframe?: boolean; metalness?: number; roughness?: number };
         if (!mat.userData.aeroBase) mat.userData.aeroBase = { color: mat.color?.getHex(), wireframe: mat.wireframe, transparent: mat.transparent, opacity: mat.opacity, depthWrite: mat.depthWrite, metalness: mat.metalness, roughness: mat.roughness };
         const base = mat.userData.aeroBase;
-        if (viewMode === "xray") { if (mat.color) mat.color.set("#63d7e8"); mat.wireframe = false; mat.transparent = true; mat.opacity = .27; mat.depthWrite = false; if (mat.metalness !== undefined) mat.metalness = .18; }
+        if (viewMode === "xray") { if (mat.color) mat.color.set("#63d7e8"); mat.wireframe = false; mat.transparent = true; mat.opacity = .52; mat.depthWrite = false; if (mat.metalness !== undefined) mat.metalness = .18; }
         else if (viewMode === "blueprint" || viewMode === "wireframe") { if (mat.color) mat.color.set(viewMode === "blueprint" ? "#22d3ee" : base.color ?? "#8aa0aa"); mat.wireframe = true; mat.transparent = false; mat.opacity = 1; mat.depthWrite = true; }
         else { if (mat.color && base.color !== undefined) mat.color.setHex(base.color); mat.wireframe = base.wireframe; mat.transparent = base.transparent; mat.opacity = base.opacity; mat.depthWrite = base.depthWrite; if (mat.metalness !== undefined && base.metalness !== undefined) mat.metalness = base.metalness; if (mat.roughness !== undefined && base.roughness !== undefined) mat.roughness = base.roughness; }
         mat.needsUpdate = true;
