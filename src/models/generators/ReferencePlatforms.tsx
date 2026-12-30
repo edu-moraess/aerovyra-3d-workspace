@@ -268,7 +268,20 @@ function Reaper({onSelect,wireframe=false,simulation=false}:Props){
     <boxGeometry args={[.13,1.02,.035]}/><meshPhysicalMaterial color="#354b57" metalness={.42} roughness={.48}/>
    </mesh>)}
   </group>
-  <Part name="landing gear assembly" position={[0,-.65,.45]} scale={[.12,.8,.12]} color={edge} onSelect={onSelect} wireframe={wireframe}/>
+  <group name="UAV landing gear">
+   <Part name="nose landing gear strut" position={[0,-.48,-2.65]} scale={[.075,.62,.075]} color={edge} onSelect={onSelect} wireframe={wireframe}/>
+   <group name="nose wheel" position={[0,-.8,-2.65]} rotation={[Math.PI/2,0,0]}>
+    <mesh><cylinderGeometry args={[.14,.14,.1,20]}/><meshStandardMaterial color="#17232a" roughness={.84}/></mesh>
+    <mesh position={[0,.056,0]}><cylinderGeometry args={[.065,.065,.012,16]}/><meshPhysicalMaterial color={edge} metalness={.82} roughness={.28}/></mesh>
+   </group>
+   {([-1,1] as const).map(side=><group key={side}>
+    <Part name={side<0?"port main gear strut":"starboard main gear strut"} position={[side*.72,-.48,1.15]} scale={[.085,.68,.085]} color={edge} onSelect={onSelect} wireframe={wireframe}/>
+    <group name={side<0?"port main wheel":"starboard main wheel"} position={[side*.72,-.82,1.15]} rotation={[Math.PI/2,0,0]}>
+     <mesh><cylinderGeometry args={[.2,.2,.12,20]}/><meshStandardMaterial color="#17232a" roughness={.84}/></mesh>
+     <mesh position={[0,.066,0]}><cylinderGeometry args={[.09,.09,.014,16]}/><meshPhysicalMaterial color={edge} metalness={.82} roughness={.28}/></mesh>
+    </group>
+   </group>)}
+  </group>
  </group>;
 }
 
