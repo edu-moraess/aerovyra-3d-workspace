@@ -319,6 +319,23 @@ function Ship({id,onSelect,wireframe=false,simulation=false}:Props){
    <Edges threshold={20} color="#7fe5ef" linewidth={1.1} />
   </mesh>
   <Part name="foredeck" position={[0,.2,-7.5]} scale={[2.55,.12,4.2]} color="#9aa8aa" onSelect={onSelect} wireframe={wireframe}/>
+  {/* Twin shaft lines, rudders and propellers give the aft underwater profile a readable marine silhouette. */}
+  {([-1,1] as const).map(side=><group key={side} name={side<0?"port propulsion train":"starboard propulsion train"}>
+   <mesh name={side<0?"port propeller shaft":"starboard propeller shaft"} position={[side*.72,-.83,8.75]} rotation={[Math.PI/2,0,side*.09]} castShadow>
+    <cylinderGeometry args={[.075,.095,1.15,16]}/>
+    <meshStandardMaterial color="#8799a1" metalness={.86} roughness={.28}/>
+   </mesh>
+   <group name={side<0?"port screw propeller":"starboard screw propeller"} position={[side*.78,-.9,9.38]} rotation={[Math.PI/2,0,0]}>
+    <mesh><cylinderGeometry args={[.16,.2,.24,20]}/><meshPhysicalMaterial color="#aab8bd" metalness={.9} roughness={.24}/></mesh>
+    {Array.from({length:4},(_,blade)=><mesh key={blade} rotation={[0,0,blade*Math.PI/2+.25]} position={[0,.24,0]} castShadow>
+     <mesh name="propeller blade"><shapeGeometry args={[(()=>{const shape=new THREE.Shape();shape.moveTo(-.07,0);shape.quadraticCurveTo(-.2,.28,-.035,.48);shape.quadraticCurveTo(.11,.36,.07,.08);shape.closePath();return shape;})()]}/><meshStandardMaterial color="#9aaab0" metalness={.88} roughness={.26} side={THREE.DoubleSide}/>
+     </mesh>
+    </mesh>)}
+   </group>
+   <mesh name={side<0?"port rudder":"starboard rudder"} position={[side*.72,-.78,9.72]} rotation={[0,0,side*.08]} castShadow>
+    <boxGeometry args={[.09,.72,.42]}/><meshPhysicalMaterial color="#506975" metalness={.48} roughness={.46}/>
+   </mesh>
+  </group>)}
   <Part name="port deck bulwark" position={[-1.56,.28,.1]} scale={[.09,.28,15.8]} color="#627985" onSelect={onSelect} wireframe={wireframe}/>
   <Part name="starboard deck bulwark" position={[1.56,.28,.1]} scale={[.09,.28,15.8]} color="#627985" onSelect={onSelect} wireframe={wireframe}/>
   {/* Perimeter safety rails with repeated stanchions and continuous top rails. */}
