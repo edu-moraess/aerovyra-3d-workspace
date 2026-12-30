@@ -22,9 +22,18 @@ describe("render performance profiles", () => {
     expect(profile.shadowMapSize).toBe(2048);
   });
 
-  it("honors reduced motion by choosing the low-motion mobile budget", () => {
-    const profile = selectRenderProfile({ width: 1920, deviceMemory: 16, hardwareConcurrency: 12, prefersReducedMotion: true });
+  it("honors reduced motion without downgrading capable desktop graphics", () => {
+    const profile = selectRenderProfile({ width: 2560, deviceMemory: 16, hardwareConcurrency: 12, prefersReducedMotion: true });
+    expect(profile.id).toBe(RENDER_PROFILES["desktop-high"].id);
+    expect(profile.motionScale).toBe(0);
+    expect(profile.shadows).toBe(true);
+    expect(profile.postProcessing).toBe(true);
+  });
+
+  it("keeps the mobile graphics budget while honoring reduced motion", () => {
+    const profile = selectRenderProfile({ width: 390, deviceMemory: 8, hardwareConcurrency: 8, prefersReducedMotion: true });
     expect(profile.id).toBe(RENDER_PROFILES["mobile-performance"].id);
     expect(profile.motionScale).toBe(0);
+    expect(profile.shadows).toBe(false);
   });
 });
