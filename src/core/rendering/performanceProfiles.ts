@@ -61,10 +61,14 @@ export function selectRenderProfile({
   hardwareConcurrency = 4,
   prefersReducedMotion = false,
 }: RenderProfileSignals): RenderProfile {
-  if (prefersReducedMotion) return { ...RENDER_PROFILES["mobile-performance"], motionScale: 0 };
-  if (width <= 767) return RENDER_PROFILES["mobile-performance"];
-  if (deviceMemory <= 4 || hardwareConcurrency <= 4 || width < 1600) return RENDER_PROFILES["desktop-balanced"];
-  return RENDER_PROFILES["desktop-high"];
+  let selected: RenderProfile;
+  if (width <= 767) selected = RENDER_PROFILES["mobile-performance"];
+  else if (deviceMemory <= 4 || hardwareConcurrency <= 4 || width < 1600) selected = RENDER_PROFILES["desktop-balanced"];
+  else selected = RENDER_PROFILES["desktop-high"];
+
+  // Motion preference is orthogonal to rendering capability: preserve the
+  // selected quality budget and disable only time-based scene motion.
+  return prefersReducedMotion ? { ...selected, motionScale: 0 } : selected;
 }
 
 export function getRenderProfile(): RenderProfile {
