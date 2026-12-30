@@ -125,8 +125,38 @@ function Aircraft({ id, onSelect, wireframe = false, simulation = false }: Props
       <Part name="air intake port" position={[-.55,-.16,.55]} scale={[.25,.34,1.05]} color="#263943" onSelect={onSelect} wireframe={wireframe}/>
       <Part name="air intake starboard" position={[.55,-.16,.55]} scale={[.25,.34,1.05]} color="#263943" onSelect={onSelect} wireframe={wireframe}/>
     </>}
+    {/* Exhaust nozzle: concentric metallic rings and a recessed hot-section core. */}
+    <group name="engine exhaust assembly" position={[0,0,5.62]} rotation={[Math.PI/2,0,0]}>
+      <mesh><cylinderGeometry args={[stealth ? .34 : .29, stealth ? .43 : .37, .72, 40, 1, true]} /><meshPhysicalMaterial color="#34434c" metalness={.88} roughness={.27} side={THREE.DoubleSide} wireframe={wireframe}/></mesh>
+      <mesh position={[0,.37,0]}><torusGeometry args={[stealth ? .39 : .33,.055,10,40]}/><meshPhysicalMaterial color={edge} metalness={.86} roughness={.24}/></mesh>
+      <mesh position={[0,-.27,0]}><circleGeometry args={[stealth ? .29 : .24,32]}/><meshStandardMaterial color="#111c23" metalness={.72} roughness={.42}/></mesh>
+      <mesh position={[0,-.285,0]}><torusGeometry args={[stealth ? .17 : .14,.025,8,28]}/><meshPhysicalMaterial color="#788b94" metalness={.9} roughness={.3}/></mesh>
+    </group>
+    {/* Thin control-surface breaks make the wing planform read as an engineered airframe. */}
+    {([-1,1] as const).map(side=><group key={side} scale={[side,1,1]}>
+      <mesh position={[3.25,.035,.53]} rotation={[0,-.12,0]}>
+        <boxGeometry args={[.025,.018,1.18]}/><meshBasicMaterial color="#344b57" transparent opacity={.78}/>
+      </mesh>
+      <mesh position={[4.45,.035,.32]} rotation={[0,-.08,0]}>
+        <boxGeometry args={[.022,.018,.72]}/><meshBasicMaterial color="#344b57" transparent opacity={.72}/>
+      </mesh>
+      <mesh position={[4.98,.02,.35]}>
+        <sphereGeometry args={[.075,12,10]}/><meshBasicMaterial color={side < 0 ? "#e34b4b" : "#55d58a"} toneMapped={false}/>
+      </mesh>
+    </group>)}
+    {/* Landing gear includes wheel hubs instead of terminating in bare struts. */}
     <Part name="nose landing gear" position={[0,-.48,-3.2]} scale={[.09,.65,.09]} color={edge} onSelect={onSelect} wireframe={wireframe}/>
-    {([-1,1] as const).map(side=><Part key={side} name={side<0?"port main landing gear":"starboard main landing gear"} position={[side*1.05,-.48,.85]} scale={[.1,.72,.1]} color={edge} onSelect={onSelect} wireframe={wireframe}/>)}
+    <group name="nose wheel assembly" position={[0,-.82,-3.2]} rotation={[Math.PI/2,0,0]}>
+      <mesh><cylinderGeometry args={[.16,.16,.11,24]}/><meshStandardMaterial color="#17232a" roughness={.82}/></mesh>
+      <mesh position={[0,.061,0]}><cylinderGeometry args={[.075,.075,.014,20]}/><meshPhysicalMaterial color={edge} metalness={.82} roughness={.28}/></mesh>
+    </group>
+    {([-1,1] as const).map(side=><group key={side}>
+      <Part name={side<0?"port main landing gear":"starboard main landing gear"} position={[side*1.05,-.48,.85]} scale={[.1,.72,.1]} color={edge} onSelect={onSelect} wireframe={wireframe}/>
+      <group position={[side*1.05,-.83,.85]} rotation={[Math.PI/2,0,0]}>
+        <mesh><cylinderGeometry args={[.22,.22,.13,24]}/><meshStandardMaterial color="#17232a" roughness={.84}/></mesh>
+        <mesh position={[0,.071,0]}><cylinderGeometry args={[.105,.105,.016,20]}/><meshPhysicalMaterial color={edge} metalness={.82} roughness={.28}/></mesh>
+      </group>
+    </group>)}
   </group>;
 }
 
