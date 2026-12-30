@@ -297,14 +297,58 @@ function Quad({onSelect,wireframe=false,simulation=false}:Props){
    return <group key={i}>
     <Part name={"carbon arm "+(i+1)} position={[x*.775,0,z*.675]} scale={[armLength,.14,.18]}
       rotation={[0,Math.atan2(-z,x),0]} color={dark} onSelect={onSelect} wireframe={wireframe}/>
-    <Part name={"motor "+(i+1)} position={[podX,.15,podZ]} scale={[.34,.26,.34]}
-      color={edge} onSelect={onSelect} wireframe={wireframe}/>
-    <Part name={"rotor "+(i+1)} position={[podX,.3,podZ]} scale={[1.15,.025,.08]}
-      rotation={[0,Math.atan2(-z,x),0]} color={metal} onSelect={onSelect} wireframe={wireframe}/>
+    <group name={"motor assembly "+(i+1)} position={[podX,.17,podZ]}>
+     <mesh name={"motor bell "+(i+1)} castShadow>
+      <cylinderGeometry args={[.19,.2,.24,24]}/>
+      <meshPhysicalMaterial color={edge} metalness={.82} roughness={.28}/>
+     </mesh>
+     <mesh position={[0,.13,0]}>
+      <cylinderGeometry args={[.11,.11,.045,20]}/>
+      <meshStandardMaterial color="#354b57" metalness={.72} roughness={.32}/>
+     </mesh>
+     <mesh position={[0,.17,0]}>
+      <cylinderGeometry args={[.045,.045,.045,16]}/>
+      <meshPhysicalMaterial color="#b8c7cc" metalness={.88} roughness={.22}/>
+     </mesh>
+    </group>
+    <group name={"two-blade propeller "+(i+1)} position={[podX,.38,podZ]}>
+     {[0,Math.PI/2].map((angle,blade)=><mesh key={blade} rotation={[0,angle,0]} castShadow
+       onClick={e=>{e.stopPropagation();onSelect("rotor "+(i+1));}}>
+      <mesh position={[0,0,.36]}>
+       <boxGeometry args={[.105,.025,.76]}/>
+       <meshPhysicalMaterial color={metal} metalness={.62} roughness={.36} wireframe={wireframe}/>
+      </mesh>
+      <mesh position={[0,0,.73]}>
+       <boxGeometry args={[.075,.02,.12]}/>
+       <meshStandardMaterial color="#354b57" metalness={.48} roughness={.42}/>
+      </mesh>
+     </mesh>)}
+    </group>
    </group>;
   })}
+  <Part name="upper avionics cover" position={[0,.27,0]} scale={[.72,.12,.72]} color="#718791" onSelect={onSelect} wireframe={wireframe}/>
   <Part name="EO IR gimbal" position={[0,-.45,-.55]} scale={[.48,.42,.48]} color={glass} onSelect={onSelect} wireframe={wireframe}/>
+  <group name="gimbal optical assembly" position={[0,-.48,-.82]} rotation={[Math.PI/2,0,0]}>
+   <mesh><cylinderGeometry args={[.17,.2,.16,24]}/><meshPhysicalMaterial color="#344e5d" metalness={.72} roughness={.3}/></mesh>
+   <mesh position={[0,0,.09]}><circleGeometry args={[.125,24]}/><meshPhysicalMaterial color="#142b38" metalness={.25} roughness={.12} clearcoat={1}/></mesh>
+   <mesh position={[0,0,.095]}><circleGeometry args={[.065,20]}/><meshBasicMaterial color="#6ec8df" toneMapped={false}/></mesh>
+  </group>
   <Part name="battery module" position={[0,-.32,.48]} scale={[.55,.24,.72]} color={dark} onSelect={onSelect} wireframe={wireframe}/>
+  <group name="landing skid assemblies">
+   {([-1,1] as const).map(side=><group key={side}>
+    <mesh position={[side*.58,-.62,.05]} rotation={[Math.PI/2,0,0]} castShadow>
+     <cylinderGeometry args={[.055,.055,2.15,12]}/>
+     <meshStandardMaterial color="#8b9da5" metalness={.78} roughness={.3}/>
+    </mesh>
+    {([-1,1] as const).map(end=><mesh key={end} position={[side*.58,-.43,end*.72]} castShadow>
+     <cylinderGeometry args={[.045,.055,.42,12]}/>
+     <meshPhysicalMaterial color="#718791" metalness={.62} roughness={.38}/>
+    </mesh>)}
+   </group>)}
+   {([-1,1] as const).map(end=><mesh key={end} position={[0,-.57,end*.72]}>
+    <boxGeometry args={[1.18,.08,.1]}/><meshStandardMaterial color="#718791" metalness={.62} roughness={.38}/>
+   </mesh>)}
+  </group>
  </group>;
 }
 
