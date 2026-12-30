@@ -37,13 +37,13 @@ export const RENDER_PROFILES: Record<RenderProfileId, RenderProfile> = {
   },
   "mobile-performance": {
     id: "mobile-performance",
-    dpr: [0.72, 0.92],
-    shadows: false,
+    dpr: [0.82, 1.05],
+    shadows: true,
     shadowMapSize: 512,
     postProcessing: false,
-    environment: false,
+    environment: true,
     oceanSegments: 32,
-    antialias: false,
+    antialias: true,
     motionScale: 1,
   },
 };
