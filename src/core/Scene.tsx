@@ -1,13 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Grid, Html, Line, OrbitControls, GizmoHelper, GizmoViewport } from "@react-three/drei";
-import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
-import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
-import { SSAOPass } from "three/examples/jsm/postprocessing/SSAOPass.js";
-import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
-import { ShaderPass } from "three/examples/jsm/postprocessing/ShaderPass.js";
-import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
-import { VignetteShader } from "three/examples/jsm/shaders/VignetteShader.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import * as THREE from "three";
 import { PlatformModel } from "../models/generators/PlatformModels";
@@ -21,6 +14,8 @@ import { getWorkspacePlatformDefinition } from "../domain/platforms/workspaceAda
 import { useLayerStore } from "../store/layerStore";
 import { useWorkspaceStore, type Platform, type View } from "../store/workspaceStore";
 import { computeStructuralBounds, getPlatformBounds } from "./platformGeometry";
+
+const PostProcessing = lazy(() => import("./PostProcessing"));
 
 const distances: Record<Platform, number> = { aircraft: 18, uav: 9, vessel: 34, usv: 24, "gripen-e": 18, f35a: 18, mq9b: 22, "quad-uav": 9, frigate: 34, "patrol-vessel": 28 };
 
@@ -262,30 +257,6 @@ function EngineeringOverlays({ maritime, platform }: { maritime: boolean; platfo
   </group>;
 }
 
-function PostProcessing() {
-  const { gl, scene, camera, size } = useThree();
-  const compact = size.width <= 640;
-  const composer = useMemo(() => {
-    const fx = new EffectComposer(gl);
-    fx.addPass(new RenderPass(scene, camera));
-    if (!compact) {
-      const ao = new SSAOPass(scene, camera, size.width, size.height);
-      ao.kernelRadius = 7; ao.minDistance = .002; ao.maxDistance = .12;
-      fx.addPass(ao);
-    }
-    fx.addPass(new UnrealBloomPass(new THREE.Vector2(size.width, size.height), .12, .42, .92));
-    const vignette = new ShaderPass(VignetteShader);
-    vignette.uniforms.darkness.value = .72; vignette.uniforms.offset.value = 1.12;
-    fx.addPass(vignette);
-    fx.addPass(new OutputPass());
-    return fx;
-  }, [gl, scene, camera, compact, size.width, size.height]);
-  useEffect(() => { composer.setSize(size.width, size.height); composer.setPixelRatio(Math.min(window.devicePixelRatio || 1, compact ? 1.15 : 1.5)); }, [composer, size]);
-  useEffect(() => () => composer.dispose(), [composer]);
-  useFrame((_, delta) => composer.render(delta), 1);
-  return null;
-}
-
 function SensorFovVolume({ sensor }: { sensor: SensorDefinition }) {
   const geometry = useMemo(() => buildSensorFovGeometry(sensor), [sensor]);
   useEffect(() => () => geometry?.dispose(), [geometry]);
@@ -500,10 +471,10 @@ export default function Scene({ onSelect }: { onSelect: (name: string) => void }
     media.addEventListener("change", update);
     return () => media.removeEventListener("change", update);
   }, []);
-  return <Canvas orthographic={cameraMode === "orthographic"} dpr={compact ? [0.85, 1] : [1, 1.5]} shadows={compact ? false : { type: THREE.PCFSoftShadowMap }}
+  return <Canvas orthographic={cameraMode === "orthographic"} dpr={compact ? [0.72, 0.92] : [1, 1.4]} shadows={compact ? false : { type: THREE.PCFSoftShadowMap }}
     gl={{ antialias: !compact, alpha: false, powerPreference: compact ? "low-power" : "high-performance" }}
     camera={{ position: [18, 13, -18], fov: 40, near: .1, far: 500, zoom: cameraMode === "orthographic" ? 12 : 1 }}
     onCreated={({ gl }) => { gl.outputColorSpace = THREE.SRGBColorSpace; gl.toneMapping = THREE.ACESFilmicToneMapping; gl.toneMappingExposure = .9; gl.shadowMap.enabled = !compact; gl.shadowMap.type = THREE.PCFSoftShadowMap; gl.localClippingEnabled = true; }}>
-    <World onSelect={onSelect} /><RenderPerformanceMonitor />{!compact && <PostProcessing />}
+    <World onSelect={onSelect} /><RenderPerformanceMonitor />{!compact && <Suspense fallback={null}><PostProcessing /></Suspense>}
   </Canvas>;
 }
