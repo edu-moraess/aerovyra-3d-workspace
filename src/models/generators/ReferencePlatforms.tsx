@@ -328,8 +328,8 @@ function Ship({id,onSelect,wireframe=false,simulation=false}:Props){
    <group name={side<0?"port screw propeller":"starboard screw propeller"} position={[side*.78,-.9,9.38]} rotation={[Math.PI/2,0,0]}>
     <mesh><cylinderGeometry args={[.16,.2,.24,20]}/><meshPhysicalMaterial color="#aab8bd" metalness={.9} roughness={.24}/></mesh>
     {Array.from({length:4},(_,blade)=><mesh key={blade} rotation={[0,0,blade*Math.PI/2+.25]} position={[0,.24,0]} castShadow>
-     <mesh name="propeller blade"><shapeGeometry args={[(()=>{const shape=new THREE.Shape();shape.moveTo(-.07,0);shape.quadraticCurveTo(-.2,.28,-.035,.48);shape.quadraticCurveTo(.11,.36,.07,.08);shape.closePath();return shape;})()]}/><meshStandardMaterial color="#9aaab0" metalness={.88} roughness={.26} side={THREE.DoubleSide}/>
-     </mesh>
+     <shapeGeometry args={[(()=>{const shape=new THREE.Shape();shape.moveTo(-.07,0);shape.quadraticCurveTo(-.2,.28,-.035,.48);shape.quadraticCurveTo(.11,.36,.07,.08);shape.closePath();return shape;})()]}/>
+     <meshStandardMaterial color="#9aaab0" metalness={.88} roughness={.26} side={THREE.DoubleSide}/>
     </mesh>)}
    </group>
    <mesh name={side<0?"port rudder":"starboard rudder"} position={[side*.72,-.78,9.72]} rotation={[0,0,side*.08]} castShadow>
