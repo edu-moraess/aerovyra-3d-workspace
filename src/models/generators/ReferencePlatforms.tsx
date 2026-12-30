@@ -1,6 +1,8 @@
-import { useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
+import { Edges, RoundedBox } from "@react-three/drei";
 import * as THREE from "three";
+import { useWorkspaceStore } from "../../store/workspaceStore";
 
 export type ReferencePlatformId = "gripen-e" | "f35a" | "mq9b" | "quad-uav" | "frigate" | "patrol-vessel";
 
@@ -15,10 +17,16 @@ function Part({ name, position, scale, color = metal, onSelect, wireframe = fals
   name: string; position: [number,number,number]; scale: [number,number,number]; color?: string;
   onSelect: (name: string) => void; wireframe?: boolean; rotation?: [number,number,number];
 }) {
+  const [hovered, setHovered] = useState(false);
+  const selected = useWorkspaceStore((state) => state.selectedPart === name);
   return <mesh name={name} position={position} scale={scale} rotation={rotation} castShadow receiveShadow
+    onPointerOver={(e) => { e.stopPropagation(); setHovered(true); }}
+    onPointerOut={() => setHovered(false)}
     onClick={(e) => { e.stopPropagation(); onSelect(name); }}>
-    <boxGeometry />
-    <meshPhysicalMaterial color={color} metalness={0.32} roughness={0.48} clearcoat={0.3} wireframe={wireframe} />
+    <RoundedBox args={[1, 1, 1]} radius={0.08} smoothness={2} />
+    <meshPhysicalMaterial color={hovered || selected ? "#b2eaf0" : color} metalness={0.42} roughness={0.42} clearcoat={0.36}
+      clearcoatRoughness={0.2} emissive={hovered || selected ? "#126b7c" : "#000000"} emissiveIntensity={selected ? 0.7 : hovered ? 0.4 : 0} wireframe={wireframe} />
+    {(hovered || selected) && <Edges threshold={18} color="#7fe5ef" linewidth={1.5} />}
   </mesh>;
 }
 
@@ -26,16 +34,22 @@ function Surface({ name, points, side = 1, color = dark, onSelect, wireframe = f
   name: string; points: [number,number][]; side?: 1 | -1; color?: string;
   onSelect: (name: string) => void; wireframe?: boolean; y?: number;
 }) {
+  const pointsKey = points.map(([x, z]) => `${x},${z}`).join(";");
   const geometry = useMemo(() => {
     const shape = new THREE.Shape();
-    points.forEach(([x,z],i) => i ? shape.lineTo(x * side,z) : shape.moveTo(x * side,z));
+    pointsKey.split(";").forEach((point, index) => {
+      const [x, z] = point.split(",").map(Number);
+      if (index === 0) shape.moveTo(x * side, z);
+      else shape.lineTo(x * side, z);
+    });
     shape.closePath();
     const g = new THREE.ExtrudeGeometry(shape,{depth:0.16,bevelEnabled:true,bevelSegments:3,bevelSize:0.045,bevelThickness:0.035});
     g.rotateX(Math.PI/2); g.computeVertexNormals(); return g;
-  },[points,side]);
+  },[pointsKey,side]);
+  useEffect(() => () => geometry.dispose(), [geometry]);
   return <mesh name={name} geometry={geometry} position={[0,y,0]} castShadow receiveShadow
     onClick={(e) => {e.stopPropagation();onSelect(name);}}>
-    <meshPhysicalMaterial color={color} metalness={0.34} roughness={0.46} clearcoat={0.28} wireframe={wireframe}/>
+    <meshPhysicalMaterial color={color} metalness={0.38} roughness={0.44} clearcoat={0.3} clearcoatRoughness={0.22} wireframe={wireframe}/>
   </mesh>;
 }
 
@@ -43,19 +57,59 @@ function Aircraft({ id, onSelect, wireframe = false, simulation = false }: Props
   const root = useRef<THREE.Group>(null);
   const stealth = id === "f35a";
   const fuselage = useMemo(() => {
-    const sections = stealth
+    const sections: Array<[number, number, number]> = stealth
       ? [[-6.2,.05,.07],[-5.3,.2,.18],[-3.2,.48,.34],[0,.62,.46],[3.1,.52,.38],[5.1,.36,.28],[5.8,.2,.18]]
       : [[-6.3,.04,.05],[-5.4,.18,.17],[-3.4,.4,.3],[0,.5,.38],[3.2,.43,.32],[5.2,.31,.24],[5.8,.18,.16]];
-    const vertices:number[]=[]; const indices:number[]=[]; const radial=24;
-    sections.forEach(([z,rx,ry])=>{for(let i=0;i<=radial;i++){const a=i/radial*Math.PI*2;vertices.push(Math.cos(a)*rx,Math.sin(a)*ry,z);}});
-    for(let r=0;r<sections.length-1;r++)for(let i=0;i<radial;i++){const a=r*(radial+1)+i,b=a+radial+1;indices.push(a,a+1,b,b,a+1,b+1);}
-    const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(vertices,3));g.setIndex(indices);g.computeVertexNormals();return g;
-  },[stealth]);
+    const interpolate = (a: number, b: number, c: number, d: number, t: number) =>
+      0.5 * (2 * b + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t * t +
+        (-a + 3 * b - 3 * c + d) * t * t * t);
+    const dense: Array<[number, number, number]> = [];
+    const subdivisions = 6;
+    for (let index = 0; index < sections.length - 1; index += 1) {
+      const p0 = sections[Math.max(0, index - 1)];
+      const p1 = sections[index];
+      const p2 = sections[index + 1];
+      const p3 = sections[Math.min(sections.length - 1, index + 2)];
+      for (let step = 0; step < subdivisions; step += 1) {
+        const t = step / subdivisions;
+        dense.push([
+          interpolate(p0[0], p1[0], p2[0], p3[0], t),
+          Math.max(0.02, interpolate(p0[1], p1[1], p2[1], p3[1], t)),
+          Math.max(0.02, interpolate(p0[2], p1[2], p2[2], p3[2], t)),
+        ]);
+      }
+    }
+    dense.push(sections[sections.length - 1]);
+    const vertices: number[] = [];
+    const indices: number[] = [];
+    const radial = 32;
+    dense.forEach(([z, rx, ry]) => {
+      for (let segment = 0; segment <= radial; segment += 1) {
+        const angle = (segment / radial) * Math.PI * 2;
+        vertices.push(Math.cos(angle) * rx, Math.sin(angle) * ry, z);
+      }
+    });
+    for (let ring = 0; ring < dense.length - 1; ring += 1) {
+      for (let segment = 0; segment < radial; segment += 1) {
+        const a = ring * (radial + 1) + segment;
+        const b = a + radial + 1;
+        indices.push(a, a + 1, b, b, a + 1, b + 1);
+      }
+    }
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute("position", new THREE.Float32BufferAttribute(vertices, 3));
+    geometry.setIndex(indices);
+    geometry.computeVertexNormals();
+    geometry.computeBoundingSphere();
+    return geometry;
+  }, [stealth]);
+  useEffect(() => () => fuselage.dispose(), [fuselage]);
   useFrame(({clock})=>{if(root.current){root.current.position.y=simulation?Math.sin(clock.elapsedTime*.7)*.08:0;root.current.rotation.z=simulation?Math.sin(clock.elapsedTime*.35)*.01:0;}});
   const wing = stealth ? [[.45,-1.4],[5.4,.5],[4.25,1.35],[.45,.7]] as [number,number][] : [[.35,-2.4],[5.65,.15],[5.1,.82],[.45,.55]] as [number,number][];
   return <group ref={root} name={id.toUpperCase()+" reference-inspired model"}>
     <mesh name="fuselage" geometry={fuselage} castShadow onClick={(e)=>{e.stopPropagation();onSelect("fuselage");}}>
-      <meshPhysicalMaterial color={metal} metalness={.34} roughness={.46} clearcoat={.3} wireframe={wireframe}/>
+      <meshPhysicalMaterial color={metal} metalness={.38} roughness={.42} clearcoat={.42} clearcoatRoughness={.2} wireframe={wireframe}/>
+      <Edges threshold={24} color="#7fe5ef" linewidth={1.25} />
     </mesh>
     {([-1,1] as const).map(side=><Surface key={side} name={side<0?"port wing":"starboard wing"} points={wing} side={side} onSelect={onSelect} wireframe={wireframe}/>)}
     <Part name="cockpit canopy" position={[0,.39,-2.05]} scale={[.72,.42,1.65]} color={glass} onSelect={onSelect} wireframe={wireframe}/>
@@ -136,14 +190,17 @@ function Ship({id,onSelect,wireframe=false,simulation=false}:Props){
   const g=new THREE.ExtrudeGeometry(s,{depth:.18,bevelEnabled:true,bevelSegments:3,bevelSize:.07,bevelThickness:.04});
   g.rotateX(Math.PI/2);g.computeVertexNormals();return g;
  },[]);
+ useEffect(()=>()=>{hull.dispose();deck.dispose();},[hull,deck]);
  return <group ref={root} name={patrol?"offshore patrol vessel reference-inspired":"multi-role frigate reference-inspired"}>
   <mesh name="ship hull" geometry={hull} position={[0,0,0]} castShadow receiveShadow
    onClick={e=>{e.stopPropagation();onSelect("ship hull");}}>
-   <meshPhysicalMaterial color="#344e5d" metalness={.48} roughness={.48} wireframe={wireframe}/>
+    <meshPhysicalMaterial color="#344e5d" metalness={.5} roughness={.5} clearcoat={.18} clearcoatRoughness={.32} wireframe={wireframe}/>
+    <Edges threshold={24} color="#7fe5ef" linewidth={1.25} />
   </mesh>
   <mesh name="main deck" geometry={deck} position={[0,.18,0]} castShadow receiveShadow
    onClick={e=>{e.stopPropagation();onSelect("main deck");}}>
-   <meshPhysicalMaterial color="#829198" metalness={.48} roughness={.48} clearcoat={.2} wireframe={wireframe}/>
+   <meshPhysicalMaterial color="#829198" metalness={.46} roughness={.5} clearcoat={.28} clearcoatRoughness={.3} wireframe={wireframe}/>
+   <Edges threshold={20} color="#7fe5ef" linewidth={1.1} />
   </mesh>
   <Part name="foredeck" position={[0,.2,-7.5]} scale={[2.55,.12,4.2]} color="#9aa8aa" onSelect={onSelect} wireframe={wireframe}/>
   <Part name="port deck bulwark" position={[-1.56,.28,.1]} scale={[.09,.28,15.8]} color="#627985" onSelect={onSelect} wireframe={wireframe}/>

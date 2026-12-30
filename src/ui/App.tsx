@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import {
   Activity,
   Box,
@@ -15,7 +15,6 @@ import {
   Sun,
   Waves,
 } from "lucide-react";
-import Scene from "../core/Scene";
 import EngineeringWorkbench from "./EngineeringWorkbench";
 import AssemblyTree from "./AssemblyTree";
 import LayerManager from "./panels/LayerManager";
@@ -24,6 +23,8 @@ import RadarScope from "./panels/RadarScope";
 import ScientificFieldPanel from "./panels/ScientificFieldPanel";
 import { getWorkspacePlatformDefinition } from "../domain/platforms/workspaceAdapter";
 import { useWorkspaceStore, type Platform, type Domain } from "../store/workspaceStore";
+
+const Scene = lazy(() => import("../core/Scene"));
 
 const platforms: {
   id: Platform;
@@ -322,7 +323,7 @@ export default function App() {
         {/* CENTRAL 3D VIEWPORT */}
         <main className="viewport-area">
           <div className="viewport-canvas">
-            <Scene onSelect={setSelectedPart} />
+            <Suspense fallback={<div className="viewport-loading" role="status" aria-live="polite"><span className="viewport-loading-mark" /><strong>INITIALIZING 3D WORKSPACE</strong><small>Preparing geometry, materials and scene graph</small></div>}><Scene onSelect={setSelectedPart} /></Suspense>
           </div>
 
           <div className="viewport-overlay">
