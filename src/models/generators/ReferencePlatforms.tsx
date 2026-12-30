@@ -53,6 +53,58 @@ function Surface({ name, points, side = 1, color = dark, onSelect, wireframe = f
   </mesh>;
 }
 
+function AerofoilWing({name,span,rootLeading,rootChord,tipLeading,tipChord,side=1,dihedral=0.08,onSelect,wireframe=false}:{
+  name:string;span:number;rootLeading:number;rootChord:number;tipLeading:number;tipChord:number;
+  side?:1|-1;dihedral?:number;onSelect:(name:string)=>void;wireframe?:boolean;
+}) {
+  const geometry=useMemo(()=>{
+    const spanSteps=28;
+    const chordSteps=32;
+    const vertices:number[]=[];
+    const indices:number[]=[];
+    const thickness=(u:number,chord:number)=>{
+      const profile=5*0.12*(0.2969*Math.sqrt(Math.max(u,0.0001))-0.1260*u-0.3516*u*u+0.2843*u*u*u-0.1015*u*u*u*u);
+      return Math.max(0,profile)*chord;
+    };
+    for(let surface=0;surface<2;surface++){
+      for(let i=0;i<=spanSteps;i++){
+        const t=i/spanSteps;
+        const x=side*span*t;
+        const leading=THREE.MathUtils.lerp(rootLeading,tipLeading,t);
+        const chord=THREE.MathUtils.lerp(rootChord,tipChord,t);
+        for(let j=0;j<=chordSteps;j++){
+          const u=j/chordSteps;
+          const camber=0.025*Math.sin(Math.PI*u)*chord;
+          const halfThickness=thickness(u,chord);
+          const y=dihedral*t+camber+(surface===0?halfThickness:-halfThickness);
+          vertices.push(x,y,leading+u*chord);
+        }
+      }
+    }
+    const row=chordSteps+1;
+    const layer=(spanSteps+1)*row;
+    for(let surface=0;surface<2;surface++){
+      const offset=surface*layer;
+      for(let i=0;i<spanSteps;i++)for(let j=0;j<chordSteps;j++){
+        const a=offset+i*row+j,b=a+row;
+        if(surface===0)indices.push(a,b,a+1,b,b+1,a+1);
+        else indices.push(a,a+1,b,b,b?b+1:b+1,a+1);
+      }
+    }
+    const g=new THREE.BufferGeometry();
+    g.setAttribute("position",new THREE.Float32BufferAttribute(vertices,3));
+    g.setIndex(indices);
+    g.computeVertexNormals();
+    g.computeBoundingSphere();
+    return g;
+  },[span,rootLeading,rootChord,tipLeading,tipChord,side,dihedral]);
+  useEffect(()=>()=>geometry.dispose(),[geometry]);
+  return <mesh name={name} geometry={geometry} castShadow receiveShadow
+    onClick={e=>{e.stopPropagation();onSelect(name);}}>
+    <meshPhysicalMaterial color={metal} metalness={.38} roughness={.43} clearcoat={.34} clearcoatRoughness={.22} side={THREE.DoubleSide} wireframe={wireframe}/>
+  </mesh>;
+}
+
 function Aircraft({ id, onSelect, wireframe = false, simulation = false }: Props) {
   const root = useRef<THREE.Group>(null);
   const stealth = id === "f35a";
@@ -111,7 +163,10 @@ function Aircraft({ id, onSelect, wireframe = false, simulation = false }: Props
       <meshPhysicalMaterial color={metal} metalness={.38} roughness={.42} clearcoat={.42} clearcoatRoughness={.2} wireframe={wireframe}/>
       <Edges threshold={24} color="#7fe5ef" linewidth={1.25} />
     </mesh>
-    {([-1,1] as const).map(side=><Surface key={side} name={side<0?"port wing":"starboard wing"} points={wing} side={side} onSelect={onSelect} wireframe={wireframe}/>)}
+    {([-1,1] as const).map(side=><AerofoilWing key={side} name={side<0?"port wing":"starboard wing"}
+      span={stealth?5.25:5.3} rootLeading={stealth?-.45:.35} rootChord={stealth?2.1:2.95}
+      tipLeading={stealth?-.1: .15} tipChord={stealth?1.0:.72} side={side}
+      dihedral={stealth?.12:.08} onSelect={onSelect} wireframe={wireframe}/>)}
     <Part name="cockpit canopy" position={[0,.39,-2.05]} scale={[.72,.42,1.65]} color={glass} onSelect={onSelect} wireframe={wireframe}/>
     {stealth ? <>
       {([-1,1] as const).map(side=><Part key={side} name={side<0?"port canted tail":"starboard canted tail"} position={[side*.55,.65,4.35]} scale={[.18,1.15,1.2]} color={dark} rotation={[0,0,side*.16]} onSelect={onSelect} wireframe={wireframe}/>)}
@@ -167,8 +222,8 @@ function Reaper({onSelect,wireframe=false,simulation=false}:Props){
   <Part name="central fuselage" position={[0,0,0]} scale={[.62,.58,7.5]} onSelect={onSelect} wireframe={wireframe}/>
   <Part name="sensor turret" position={[0,-.42,-2.25]} scale={[.72,.62,.85]} color={dark} onSelect={onSelect} wireframe={wireframe}/>
   <Part name="EO IR gimbal" position={[0,-.8,-2.3]} scale={[.34,.34,.34]} color={glass} onSelect={onSelect} wireframe={wireframe}/>
-  <Surface name="port wing" points={[[.28,-.85],[9,-.08],[8.65,.72],[.3,.48]]} side={-1} color={metal} onSelect={onSelect} wireframe={wireframe}/>
-  <Surface name="starboard wing" points={[[.28,-.85],[9,-.08],[8.65,.72],[.3,.48]]} color={metal} onSelect={onSelect} wireframe={wireframe}/>
+  <AerofoilWing name="port wing" span={8.8} rootLeading={-.85} rootChord={1.33} tipLeading={-.08} tipChord={.8} side={-1} dihedral={.16} onSelect={onSelect} wireframe={wireframe}/>
+  <AerofoilWing name="starboard wing" span={8.8} rootLeading={-.85} rootChord={1.33} tipLeading={-.08} tipChord={.8} side={1} dihedral={.16} onSelect={onSelect} wireframe={wireframe}/>
   <Part name="port winglet" position={[-8.9,.04,-.2]} scale={[.12,.48,.72]} color={dark} onSelect={onSelect} wireframe={wireframe}/>
   <Part name="starboard winglet" position={[8.9,.04,-.2]} scale={[.12,.48,.72]} color={dark} onSelect={onSelect} wireframe={wireframe}/>
   <Part name="rear V tail port" position={[-.62,.65,3.15]} scale={[.12,1.3,1.65]} rotation={[0,0,-.48]} color={dark} onSelect={onSelect} wireframe={wireframe}/>
