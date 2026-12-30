@@ -26,25 +26,45 @@ const palette = {
 
 function useLoftGeometry({
   sections,
-  radialSegments = 16,
+  radialSegments = 32,
 }: {
   sections: Array<{ z: number; rx: number; ry: number; y?: number }>;
   radialSegments?: number;
 }) {
   return useMemo(() => {
+    // Catmull-Rom interpolation increases longitudinal resolution while
+    // preserving the authored stations and overall platform dimensions.
+    const sample = (a: number, b: number, c: number, d: number, t: number) =>
+      0.5 * (2 * b + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t * t +
+        (-a + 3 * b - 3 * c + d) * t * t * t);
+    const dense: typeof sections = [];
+    const subdivisions = 6;
+    for (let i = 0; i < sections.length - 1; i += 1) {
+      const p0 = sections[Math.max(0, i - 1)];
+      const p1 = sections[i];
+      const p2 = sections[i + 1];
+      const p3 = sections[Math.min(sections.length - 1, i + 2)];
+      for (let step = 0; step < subdivisions; step += 1) {
+        const t = step / subdivisions;
+        dense.push({
+          z: sample(p0.z, p1.z, p2.z, p3.z, t),
+          rx: Math.max(0.015, sample(p0.rx, p1.rx, p2.rx, p3.rx, t)),
+          ry: Math.max(0.015, sample(p0.ry, p1.ry, p2.ry, p3.ry, t)),
+          y: sample(p0.y ?? 0, p1.y ?? 0, p2.y ?? 0, p3.y ?? 0, t),
+        });
+      }
+    }
+    dense.push(sections[sections.length - 1]);
     const vertices: number[] = [];
     const indices: number[] = [];
-    sections.forEach((section) => {
+    dense.forEach((section) => {
       for (let i = 0; i <= radialSegments; i += 1) {
         const angle = (i / radialSegments) * Math.PI * 2;
-        vertices.push(
-          Math.cos(angle) * section.rx,
-          (section.y ?? 0) + Math.sin(angle) * section.ry,
-          section.z,
-        );
+        vertices.push(Math.cos(angle) * section.rx,
+          (section.y ?? 0) + Math.sin(angle) * section.ry, section.z);
       }
     });
-    for (let ring = 0; ring < sections.length - 1; ring += 1) {
+    for (let ring = 0; ring < dense.length - 1; ring += 1) {
       for (let i = 0; i < radialSegments; i += 1) {
         const a = ring * (radialSegments + 1) + i;
         const b = a + radialSegments + 1;
@@ -55,6 +75,7 @@ function useLoftGeometry({
     geometry.setAttribute("position", new THREE.Float32BufferAttribute(vertices, 3));
     geometry.setIndex(indices);
     geometry.computeVertexNormals();
+    geometry.computeBoundingSphere();
     return geometry;
   }, [sections, radialSegments]);
 }
