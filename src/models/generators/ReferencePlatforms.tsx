@@ -87,8 +87,8 @@ function AerofoilWing({name,span,rootLeading,rootChord,tipLeading,tipChord,side=
       const offset=surface*layer;
       for(let i=0;i<spanSteps;i++)for(let j=0;j<chordSteps;j++){
         const a=offset+i*row+j,b=a+row;
-        if(surface===0)indices.push(a,b,a+1,b,b+1,a+1);
-        else indices.push(a,a+1,b,b,b?b+1:b+1,a+1);
+        if(surface===0)indices.push(a,a+1,b,b,a+1,b+1);
+        else indices.push(a,b,a+1,b,b+1,a+1);
       }
     }
     const g=new THREE.BufferGeometry();
@@ -157,7 +157,6 @@ function Aircraft({ id, onSelect, wireframe = false, simulation = false }: Props
   }, [stealth]);
   useEffect(() => () => fuselage.dispose(), [fuselage]);
   useFrame(({clock})=>{if(root.current){root.current.position.y=simulation?Math.sin(clock.elapsedTime*.7)*.08:0;root.current.rotation.z=simulation?Math.sin(clock.elapsedTime*.35)*.01:0;}});
-  const wing = stealth ? [[.45,-1.4],[5.4,.5],[4.25,1.35],[.45,.7]] as [number,number][] : [[.35,-2.4],[5.65,.15],[5.1,.82],[.45,.55]] as [number,number][];
   return <group ref={root} name={id.toUpperCase()+" reference-inspired model"}>
     <mesh name="fuselage" geometry={fuselage} castShadow onClick={(e)=>{e.stopPropagation();onSelect("fuselage");}}>
       <meshPhysicalMaterial color={metal} metalness={.38} roughness={.42} clearcoat={.42} clearcoatRoughness={.2} wireframe={wireframe}/>
