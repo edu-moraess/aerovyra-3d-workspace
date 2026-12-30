@@ -267,12 +267,36 @@ function Ship({id,onSelect,wireframe=false,simulation=false}:Props){
  const root=useRef<THREE.Group>(null); const patrol=id==="patrol-vessel";
  useFrame(({clock})=>{if(root.current){root.current.position.y=simulation?Math.sin(clock.elapsedTime*.8)*.06:0;root.current.rotation.z=simulation?Math.sin(clock.elapsedTime*.4)*.008:0;}});
  const hull=useMemo(()=>{
-  const s=new THREE.Shape();
-  s.moveTo(0,-11);s.lineTo(1.05,-9.4);s.lineTo(1.52,-5.5);s.lineTo(1.82,4.8);
-  s.lineTo(1.55,8.2);s.lineTo(.95,10);s.lineTo(0,10.65);s.lineTo(-.95,10);
-  s.lineTo(-1.55,8.2);s.lineTo(-1.82,4.8);s.lineTo(-1.52,-5.5);s.lineTo(-1.05,-9.4);s.closePath();
-  const g=new THREE.ExtrudeGeometry(s,{depth:.95,bevelEnabled:true,bevelSegments:5,bevelSize:.16,bevelThickness:.14});
-  g.rotateX(Math.PI/2);g.computeVertexNormals();return g;
+  // Longitudinal stations define a tapered naval hull with a narrow bow,
+  // fuller midship sections and a distinct transom. Each station is
+  // lofted through an elliptical cross-section rather than extruding a plan view.
+  const stations:Array<[number,number,number,number]>=[
+   [-11.15,.035,.12,-.48],[-10.45,.58,.34,-.48],[-8.8,.98,.48,-.49],
+   [-6.2,1.35,.56,-.5],[-2.8,1.66,.61,-.51],[1.8,1.82,.64,-.52],
+   [5.8,1.78,.62,-.52],[8.35,1.48,.57,-.5],[10.05,.96,.48,-.47],[10.48,.78,.43,-.46]
+  ];
+  const radial=40;
+  const vertices:number[]=[];
+  const indices:number[]=[];
+  stations.forEach(([z,beam,depth,centerY])=>{
+   for(let segment=0;segment<=radial;segment++){
+    const angle=segment/radial*Math.PI*2;
+    vertices.push(Math.cos(angle)*beam,centerY+Math.sin(angle)*depth,z);
+   }
+  });
+  for(let ring=0;ring<stations.length-1;ring++){
+   for(let segment=0;segment<radial;segment++){
+    const a=ring*(radial+1)+segment;
+    const b=a+radial+1;
+    indices.push(a,b,a+1,a+1,b,b+1);
+   }
+  }
+  const geometry=new THREE.BufferGeometry();
+  geometry.setAttribute("position",new THREE.Float32BufferAttribute(vertices,3));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  geometry.computeBoundingSphere();
+  return geometry;
  },[]);
  const deck=useMemo(()=>{
   const s=new THREE.Shape();
@@ -286,7 +310,7 @@ function Ship({id,onSelect,wireframe=false,simulation=false}:Props){
  return <group ref={root} name={patrol?"offshore patrol vessel reference-inspired":"multi-role frigate reference-inspired"}>
   <mesh name="ship hull" geometry={hull} position={[0,0,0]} castShadow receiveShadow
    onClick={e=>{e.stopPropagation();onSelect("ship hull");}}>
-    <meshPhysicalMaterial color="#344e5d" metalness={.5} roughness={.5} clearcoat={.18} clearcoatRoughness={.32} wireframe={wireframe}/>
+    <meshPhysicalMaterial color="#344e5d" metalness={.42} roughness={.48} clearcoat={.24} clearcoatRoughness={.3} side={THREE.DoubleSide} wireframe={wireframe}/>
     <Edges threshold={24} color="#7fe5ef" linewidth={1.25} />
   </mesh>
   <mesh name="main deck" geometry={deck} position={[0,.18,0]} castShadow receiveShadow
