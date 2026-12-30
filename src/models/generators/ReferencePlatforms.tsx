@@ -91,6 +91,14 @@ function AerofoilWing({name,span,rootLeading,rootChord,tipLeading,tipChord,side=
         else indices.push(a,b,a+1,b,b+1,a+1);
       }
     }
+    // Close the exposed wingtip between the upper and lower skins.
+    const upperTip=spanSteps*row;
+    const lowerTip=layer+upperTip;
+    for(let j=0;j<chordSteps;j++){
+      const upperA=upperTip+j,upperB=upperA+1;
+      const lowerA=lowerTip+j,lowerB=lowerA+1;
+      indices.push(upperA,lowerA,upperB,lowerA,lowerB,upperB);
+    }
     const g=new THREE.BufferGeometry();
     g.setAttribute("position",new THREE.Float32BufferAttribute(vertices,3));
     g.setIndex(indices);
