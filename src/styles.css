@@ -1104,8 +1104,8 @@ input, select {
     position: fixed;
     inset: var(--topbar-height) 0 calc(var(--mobile-nav-height) + env(safe-area-inset-bottom, 0px));
     z-index: 61;
-    background: rgba(2, 8, 13, 0.62);
-    backdrop-filter: blur(2px);
+    background: rgba(2, 8, 13, 0.26);
+    backdrop-filter: none;
   }
 
   .mobile-workbench-nav {

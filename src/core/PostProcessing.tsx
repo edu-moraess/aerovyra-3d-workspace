@@ -21,7 +21,7 @@ export default function PostProcessing({ pixelRatio = 1.2 }: { pixelRatio?: numb
     fx.addPass(ao);
     fx.addPass(new UnrealBloomPass(new THREE.Vector2(size.width, size.height), .12, .42, .92));
     const vignette = new ShaderPass(VignetteShader);
-    vignette.uniforms.darkness.value = .72;
+    vignette.uniforms.darkness.value = .3;
     vignette.uniforms.offset.value = 1.12;
     fx.addPass(vignette);
     fx.addPass(new OutputPass());
@@ -29,9 +29,10 @@ export default function PostProcessing({ pixelRatio = 1.2 }: { pixelRatio?: numb
   }, [gl, scene, camera]);
 
   useEffect(() => {
-    composer.setSize(size.width, size.height);
+    if (size.width <= 0 || size.height <= 0) return;
     composer.setPixelRatio(Math.min(window.devicePixelRatio || 1, pixelRatio));
-  }, [composer, pixelRatio, size]);
+    composer.setSize(size.width, size.height);
+  }, [composer, pixelRatio, size.width, size.height]);
   useEffect(() => () => composer.dispose(), [composer]);
   useFrame((_, delta) => composer.render(delta), 1);
   return null;

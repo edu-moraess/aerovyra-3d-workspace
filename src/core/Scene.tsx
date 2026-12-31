@@ -15,6 +15,7 @@ import { useLayerStore } from "../store/layerStore";
 import { useWorkspaceStore, type Platform, type View } from "../store/workspaceStore";
 import { computeStructuralBounds, getPlatformBounds } from "./platformGeometry";
 import { getRenderProfile, type RenderProfile } from "./rendering/performanceProfiles";
+import { applyMaterialViewMode } from "./materialViewState";
 
 const PostProcessing = lazy(() => import("./PostProcessing"));
 
@@ -140,13 +141,42 @@ function StudioIBL({ enabled }: { enabled: boolean }) {
   const { gl, scene } = useThree();
   useEffect(() => {
     if (!enabled) return;
+
+    const previousEnvironment = scene.environment;
+    const previousIntensity = scene.environmentIntensity;
     const pmrem = new THREE.PMREMGenerator(gl);
     const room = new RoomEnvironment();
-    const target = pmrem.fromScene(room, .04);
-    const previous = scene.environment;
-    scene.environment = target.texture;
-    scene.environmentIntensity = .72;
-    return () => { scene.environment = previous; target.dispose(); pmrem.dispose(); };
+    let target: THREE.WebGLRenderTarget | null = null;
+
+    try {
+      target = pmrem.fromScene(room, .04);
+      scene.environment = target.texture;
+      scene.environmentIntensity = .72;
+    } catch (error) {
+      room.traverse((object) => {
+        const mesh = object as THREE.Mesh;
+        if (!mesh.isMesh) return;
+        mesh.geometry?.dispose();
+        const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+        materials.forEach((material) => material.dispose());
+      });
+      pmrem.dispose();
+      throw error;
+    }
+
+    return () => {
+      scene.environment = previousEnvironment;
+      scene.environmentIntensity = previousIntensity;
+      room.traverse((object) => {
+        const mesh = object as THREE.Mesh;
+        if (!mesh.isMesh) return;
+        mesh.geometry?.dispose();
+        const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+        materials.forEach((material) => material.dispose());
+      });
+      target?.dispose();
+      pmrem.dispose();
+    };
   }, [gl, scene, enabled]);
   return null;
 }
@@ -398,17 +428,16 @@ function World({ onSelect, profile }: { onSelect: (name: string) => void; profil
       if (!mesh.isMesh || !mesh.material) return;
       const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
       materials.forEach((material) => {
-        const mat = material as THREE.Material & { color?: THREE.Color; wireframe?: boolean; metalness?: number; roughness?: number };
-        if (!mat.userData.aeroBase) mat.userData.aeroBase = { color: mat.color?.getHex(), wireframe: mat.wireframe, transparent: mat.transparent, opacity: mat.opacity, depthWrite: mat.depthWrite, metalness: mat.metalness, roughness: mat.roughness };
-        const base = mat.userData.aeroBase;
-        if (viewMode === "xray") { if (mat.color) mat.color.set("#63d7e8"); mat.wireframe = false; mat.transparent = true; mat.opacity = .27; mat.depthWrite = false; if (mat.metalness !== undefined) mat.metalness = .18; }
-        else if (viewMode === "blueprint" || viewMode === "wireframe") { if (mat.color) mat.color.set(viewMode === "blueprint" ? "#22d3ee" : base.color ?? "#8aa0aa"); mat.wireframe = true; mat.transparent = false; mat.opacity = 1; mat.depthWrite = true; }
-        else { if (mat.color && base.color !== undefined) mat.color.setHex(base.color); mat.wireframe = base.wireframe; mat.transparent = base.transparent; mat.opacity = base.opacity; mat.depthWrite = base.depthWrite; if (mat.metalness !== undefined && base.metalness !== undefined) mat.metalness = base.metalness; if (mat.roughness !== undefined && base.roughness !== undefined) mat.roughness = base.roughness; }
-        mat.needsUpdate = true;
+        applyMaterialViewMode(
+          material,
+          viewMode === "xray" || viewMode === "blueprint" || viewMode === "wireframe"
+            ? viewMode
+            : "normal",
+        );
       });
     });
   }, [scene, viewMode, platform, layers.geometry]);
-  useEffect(() => { scene.fog = new THREE.Fog(night ? "#08131d" : maritime ? "#173440" : "#101e2a", maritime ? 30 : 42, maritime ? 150 : 190); return () => { scene.fog = null; }; }, [scene, night, maritime]);
+  useEffect(() => { const previousFog = scene.fog; scene.fog = new THREE.Fog(night ? "#08131d" : maritime ? "#173440" : "#101e2a", maritime ? 30 : 42, maritime ? 150 : 190); return () => { scene.fog = previousFog; }; }, [scene, night, maritime]);
   return <>
     <color attach="background" args={[night ? "#06101a" : maritime ? "#102b39" : "#0b1420"]} />
     {domain === "model" ? <StudioBackdrop /> : <Sky maritime={maritime} night={night} />}{domain === "aerial" && profile.id !== "mobile-performance" && <CloudDeck />}<StudioIBL enabled={profile.environment} /><Lighting night={night} profile={profile} />
@@ -416,7 +445,7 @@ function World({ onSelect, profile }: { onSelect: (name: string) => void; profil
       ? <><Ocean night={night} profile={profile} /><Wake active={simulation} profile={profile} /></>
       : domain === "aerial" ? <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -1.65, 0]} receiveShadow><planeGeometry args={[180, 180]} /><meshStandardMaterial color="#0a1620" metalness={.22} roughness={.82} /></mesh> : null)}
     {layers["domain-context"] && overlays.grid && <Grid position={[0, maritime ? -1.39 : -1.62, 0]} args={[36, 36]} cellSize={maritime ? 2 : 1} cellThickness={.3} cellColor="#244657" sectionSize={5} sectionThickness={.7} sectionColor="#36758a" fadeDistance={34} fadeStrength={1.8} infiniteGrid={false} />}
-    {layers.geometry && <group name="platform-assembly"><PlatformModel platform={platform} onSelect={onSelect} wireframe={viewMode === "wireframe" || viewMode === "blueprint"} simulation={simulation && layers["dynamic-state"]} /></group>}
+    {layers.geometry && <group name="platform-assembly"><PlatformModel platform={platform} onSelect={onSelect} wireframe={false} simulation={simulation && layers["dynamic-state"]} /></group>}
     {layers.physics && scientificField && <ScientificFieldOverlay />}
     {layers.sensors && definition?.sensors.map((sensor) => <group key={sensor.id} position={sensor.position}>
       <mesh name={sensor.id} onClick={(event) => { event.stopPropagation(); onSelect(sensor.id); }}><sphereGeometry args={[.13, 16, 12]} /><meshPhysicalMaterial color="#22d3ee" emissive="#0b8297" emissiveIntensity={1.3} metalness={.4} roughness={.2} /></mesh>
