@@ -22,7 +22,6 @@ describe("viewport visibility regressions", () => {
   });
 
   it("keeps the X-ray model readable instead of nearly transparent", () => {
-    const scene = source("src/core/Scene.tsx");
     const materialModes = source("src/core/materialViewState.ts");
     expect(materialModes).toContain("target.opacity = 0.52;");
     expect(materialModes).not.toContain("target.opacity = 0.27;");
