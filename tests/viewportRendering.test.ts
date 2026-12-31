@@ -23,8 +23,9 @@ describe("viewport visibility regressions", () => {
 
   it("keeps the X-ray model readable instead of nearly transparent", () => {
     const scene = source("src/core/Scene.tsx");
-    expect(scene).toContain("mat.opacity = .52;");
-    expect(scene).not.toContain("mat.opacity = .27;");
+    const materialModes = source("src/core/materialViewState.ts");
+    expect(materialModes).toContain("target.opacity = 0.52;");
+    expect(materialModes).not.toContain("target.opacity = 0.27;");
   });
 });
 
@@ -57,7 +58,7 @@ describe("reversible Three.js material view modes", () => {
       depthWrite: material.depthWrite,
       depthTest: material.depthTest,
       side: material.side,
-      clippingConstant: material.clippingPlanes[0].constant,
+      clippingConstant: material.clippingPlanes?.[0]?.constant,
       clipShadows: material.clipShadows,
     };
 
