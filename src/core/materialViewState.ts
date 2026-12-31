@@ -23,8 +23,6 @@ type MaterialBaseline = {
   side: THREE.Side;
   alphaTest: number;
   blending: THREE.Blending;
-  clippingPlanes: THREE.Plane[] | null;
-  clipShadows: boolean;
 };
 
 const baselines = new WeakMap<THREE.Material, MaterialBaseline>();
@@ -47,8 +45,6 @@ function getBaseline(material: ViewMaterial): MaterialBaseline {
     side: material.side,
     alphaTest: material.alphaTest,
     blending: material.blending,
-    clippingPlanes: material.clippingPlanes?.map((plane) => plane.clone()) ?? null,
-    clipShadows: material.clipShadows,
   };
   baselines.set(material, baseline);
   return baseline;
@@ -75,8 +71,6 @@ export function applyMaterialViewMode(
     target.side = baseline.side;
     target.alphaTest = baseline.alphaTest;
     target.blending = baseline.blending;
-    target.clippingPlanes = baseline.clippingPlanes?.map((plane) => plane.clone()) ?? null;
-    target.clipShadows = baseline.clipShadows;
   } else if (mode === "xray") {
     target.color?.set("#63d7e8");
     target.emissive?.set("#123d48");
